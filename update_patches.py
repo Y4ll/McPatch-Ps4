@@ -76,7 +76,7 @@ def parse(xml_bytes, title_id, region):
             "file": fname,
             "url": url,
             "size": size,
-            "author": "Mojang / Sony",
+            "author": region,
             "ver": short_ver(ver)[:11],
             "title_id": title_id,
         })

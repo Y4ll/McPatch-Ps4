@@ -57,28 +57,27 @@ static void input_list(uint32_t p) {
         if (p & BTN_R1) { A.sel = clampi(A.sel + GRID_COLS * GRID_ROWS, 0, last); scroll_to_sel(); }
         if (p & BTN_L1) { A.sel = clampi(A.sel - GRID_COLS * GRID_ROWS, 0, last); scroll_to_sel(); }
     }
-    if (p & BTN_CROSS) open_detail();
+    if (p & BTN_CROSS) { if (A.mode == M_GITHUB) start_download_idx(A.sel); else open_detail(); }
     if ((p & BTN_CIRCLE) && A.mode == M_LAN && !g_job) {  // cambia el orden
         A.sort = (A.sort + 1) % 5;
         A.page = 1;
         start_search(true);
     }
-    if ((p & BTN_CIRCLE) && A.mode == M_GITHUB) { g_fRow = 0; A.scr = S_FILTER; }  // filtros y tema
-    if ((p & BTN_R3) && A.n > 0) {
+    if ((p & BTN_CIRCLE) && A.mode == M_GITHUB) {  // region: todas -> America -> Europa -> Japon
+        static const char *REG[4] = {"", "America", "Europa", "Japon"};
+        static int reg = 0;
+        reg = (reg + 1) % 4;
+        snprintf(A.query, sizeof(A.query), "%s", REG[reg]);
+        start_search();
+        if (reg) set_status(C_OK, "Region: %s (%d parches). X descarga.", REG[reg], A.n);
+    }
+    if (false && (p & BTN_R3) && A.n > 0) {
         bool on = fav_toggle(A.items[A.sel]);
         set_status(C_OK, on ? "Agregado a favoritos: %.50s" : "Quitado de favoritos: %.50s", A.items[A.sel].name);
     }
     if (p & BTN_TOUCH) { g_helpBack = S_LIST; g_helpTop = 0; g_helpFirst = false; A.scr = S_HELP; }
-    if (p & BTN_L2) start_bulk();
     if (p & BTN_L3) check_app_update();
     if (p & BTN_OPTIONS) start_search(true);
-    if (p & BTN_R2) {
-        I.modal = MD_NONE;
-        install_rescan();
-        I.top = 0;
-        set_status(C_DIM, "Elige un pack y pulsa X (Minecraft abierto).");
-        A.scr = S_INSTALL;
-    }
     if (p & BTN_SQUARE) {
         snprintf(A.kbuf, sizeof(A.kbuf), "%s", A.query);
         A.kr = A.kc = 0;

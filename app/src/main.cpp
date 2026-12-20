@@ -588,10 +588,10 @@ static void draw_footer(const char *hints0) {
 static bool g_updCheck = false;  // true mientras se busca una version nueva de la app
 static int g_busyKind = 0;        // tipo del trabajo de red en curso (4 = detalle: no tapa la pantalla)
 
-#define GRID_COLS 4
-#define GRID_ROWS 4
-#define CARD_W 450
-#define CARD_H 182
+#define GRID_COLS 1
+#define GRID_ROWS 8
+#define CARD_W 1840
+#define CARD_H 88
 #define CARD_GAP 10
 #define GRID_X0 ((SCREEN_W - (GRID_COLS * CARD_W + (GRID_COLS - 1) * CARD_GAP)) / 2)
 #define GRID_Y 146
@@ -649,7 +649,7 @@ static void draw_heart(int x, int y, int sc, uint32_t c) {
             if (H[r] & (0x80 >> b)) fill(x + b * sc, y + r * sc, sc, sc, c);
 }
 
-// Una tarjeta: miniatura a la izquierda; nombre (2 lineas), autor y descargas a la derecha.
+// Una fila de parche: [version] nombre + resumen ........ region | tamano | estado
 static void draw_card(int idx, int x, int y, bool sel) {
     const Item &it = A.items[idx];
     if (sel) {
@@ -661,52 +661,28 @@ static void draw_card(int idx, int x, int y, bool sel) {
         fill_vgrad(x, y, CARD_W, CARD_H, mix(C_PANEL, C_TEXT, 7), C_PANEL);
         fill(x, y, CARD_W, 2, mix(C_PANEL, C_TEXT, 16));
     }
-    draw_thumb(x + 12, y + (CARD_H - THUMB_LIST) / 2, THUMB_LIST, it, THUMB_LIST);
-    if (it.ver[0]) {  // insignia con la version de Minecraft del pack
-        char vb[9];
-        snprintf(vb, sizeof(vb), "%.7s", it.ver);
-        int bw = (int)strlen(vb) * 16 + 10, by0 = y + (CARD_H - THUMB_LIST) / 2 + THUMB_LIST - 34;
-        fill(x + 12, by0, bw, 34, C_ACC2);
-        text(x + 17, by0 + 1, vb, 2, C_BG);
+    char vb[16];
+    snprintf(vb, sizeof(vb), "v%.8s", it.ver[0] ? it.ver : "?");
+    int bw = (int)strlen(vb) * 24 + 24;
+    fill(x + 20, y + 16, bw, 56, C_ACC2);
+    text(x + 32, y + 28, vb, 3, C_BG);
+    int tx = x + 20 + bw + 24;
+    uint32_t col = sel ? C_TEXT : mix(C_TEXT, C_ACC2, 40);
+    text(tx, y + 10, it.name, 3, col, 52);
+    text(tx, y + 52, it.summary, 2, C_DIM, 78);
+    char b1[24];
+    fmt_size(it.size, b1, sizeof(b1));
+    int sw = text_w(b1, 3);
+    text(x + CARD_W - 30 - sw, y + 28, b1, 3, C_ACCENT);
+    if (it.author[0]) {
+        int rw = text_w(it.author, 2) + 24;
+        fill(x + CARD_W - 30 - sw - 30 - rw, y + 24, rw, 40, mix(C_PANEL, C_ACCENT, 45));
+        text(x + CARD_W - 30 - sw - 18 - rw, y + 34, it.author, 2, C_TEXT);
     }
     if (it.have) {  // ya descargado
-        int bx = x + 12 + THUMB_LIST - 44, by1 = y + (CARD_H - THUMB_LIST) / 2 + 4;
-        fill(bx, by1, 40, 26, C_OK);
-        text(bx + 4, by1 + 5, "OK", 2, C_BG);
-    }
-    if (it.fav) {
-        int hx = x + 18, hy = y + (CARD_H - THUMB_LIST) / 2 + 6;
-        draw_heart(hx + 2, hy + 2, 3, C_BG);
-        draw_heart(hx, hy, 3, C_ACC2);
-    }
-    int tx = x + 12 + THUMB_LIST + 14, cols = (CARD_W - (tx - x) - 8) / 16;  // caracteres por linea (escala 2)
-    uint32_t col = sel ? C_TEXT : mix(C_TEXT, C_ACC2, 40);
-    char l1[64], l2[64];
-    int len = (int)strlen(it.name);
-    if (len <= cols) { snprintf(l1, sizeof(l1), "%s", it.name); l2[0] = 0; }
-    else {
-        int cut = cols;
-        for (int i = cols; i > cols / 2; i--) if (it.name[i] == ' ') { cut = i; break; }
-        snprintf(l1, sizeof(l1), "%.*s", cut, it.name);
-        const char *rest = it.name + cut;
-        while (*rest == ' ') rest++;
-        snprintf(l2, sizeof(l2), "%s", rest);
-    }
-    text(tx, y + 10, l1, 2, col, cols);
-    if (l2[0]) text(tx, y + 44, l2, 2, col, cols);
-    char by[64];
-    if (it.author[0]) snprintf(by, sizeof(by), "por %s", it.author);
-    else snprintf(by, sizeof(by), "%s", it.summary);
-    text(tx, y + 90, by, 2, C_DIM, cols);
-    char a1[24], b1[24], info[64];
-    fmt_count(it.dl, a1, sizeof(a1));
-    fmt_size(it.size, b1, sizeof(b1));
-    if (it.dl > 0) snprintf(info, sizeof(info), "%s desc. %s", a1, b1);
-    else snprintf(info, sizeof(info), "%s", b1);
-    text(tx, y + 124, info, 2, C_ACCENT, cols);
-    if (it.flag) {
-        const char *tg = it.flag == 1 ? "[NUEVO]" : it.flag == 2 ? (A.mode == M_LAN ? "[HAY UPDATE]" : "[ACTUALIZADO]") : "[DESCARGADO]";
-        text(tx, y + 152, tg, 2, it.flag == 1 ? C_OK : it.flag == 2 ? C_ACCENT : C_DIM, cols);
+        int bx = x + CARD_W - 30 - sw - 30 - (it.author[0] ? text_w(it.author, 2) + 24 + 30 : 0) - 56;
+        fill(bx, y + 28, 48, 32, C_OK);
+        text(bx + 8, y + 35, "OK", 2, C_BG);
     }
 }
 
@@ -789,12 +765,12 @@ static void draw_list() {
     text(40, 108, q, 2, C_TEXT, 62);
     char cnt[96];
     if (A.mode == M_LAN) snprintf(cnt, sizeof(cnt), "Orden: %s   Pagina %d/%d", SORT_LABEL[A.sort], A.page, A.pages);
-    else snprintf(cnt, sizeof(cnt), "%d resultados", A.n);
+    else snprintf(cnt, sizeof(cnt), "%d parches", A.n);
     text(SCREEN_W - 40 - text_w(cnt, 2), 108, cnt, 2, C_DIM);
 
     if (A.n == 0 && !A.busy) {
         if (A.mode == M_GITHUB && A.catLoaded && A.catN == 0)
-            text(60, LIST_Y + 20, "El catalogo esta vacio: agrega add-ons a catalog.json en tu repositorio.", 2, C_DIM);
+            text(60, LIST_Y + 20, "No hay parches todavia: ejecuta Actualizar parches en GitHub Actions.", 2, C_DIM);
         else
             text(60, LIST_Y + 20, "Sin resultados. Cuadrado: buscar | Triangulo: ajustes", 2, C_DIM);
     }
@@ -818,7 +794,7 @@ static void draw_list() {
     }
 
     draw_busy();
-    if (A.mode == M_GITHUB) draw_footer("X: detalle | Cuad: buscar | Circ: filtros | R3: fav | Opt: recargar | L2: updates | R2: instalar | L3: app | Tri: ajustes | Pad: ayuda");
+    if (A.mode == M_GITHUB) draw_footer("X: descargar | Circ: region | Cuad: buscar | Opt: recargar | L3: buscar update de la app | Tri: ajustes");
     else draw_footer("X: detalle | Cuad: buscar | Circ: orden | L1/R1: pag. | Opt: recargar | L2: updates | R2: instalar | Tri: ajustes");
 }
 

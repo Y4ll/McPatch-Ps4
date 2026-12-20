@@ -104,11 +104,11 @@ static void filter_catalog() {
     A.n = 0;
     for (int i = 0; i < m; i++) A.items[A.n++] = A.cat[g_idx[i]];
     A.sel = A.top = 0;
-    if (A.catN == 0) set_status(C_DIM, "El catalogo esta vacio (agrega add-ons a catalog.json en tu repositorio).");
+    if (A.catN == 0) set_status(C_DIM, "El catalogo esta vacio: ejecuta Actualizar parches en GitHub Actions.");
     else if (A.n == 0 && g_fSet == 1) set_status(C_DIM, "Aun no tienes favoritos: pulsa R3 sobre un pack (o Cuadrado en el detalle).");
     else if (A.n == 0 && g_fSet == 2) set_status(C_DIM, "Aun no has descargado nada.");
     else if (A.n == 0 && g_fSet >= 3) set_status(C_DIM, "Sin resultados: cambia los filtros (Circulo).");
     else if (A.n == 0 && g_fVer[0] && g_verN == 0) set_status(C_DIM, "El catalogo aun no trae versiones: ejecuta Build catalog en GitHub y recarga (Options).");
     else if (A.n == 0) set_status(C_DIM, "No hay resultados con esa busqueda y esos filtros (Circulo: filtros).");
-    else set_status(C_OK, "%d add-on(s). Pulsa X para descargar.", A.n);
+    else set_status(C_OK, "%d parche(s). Pulsa X para descargar.", A.n);
 }
