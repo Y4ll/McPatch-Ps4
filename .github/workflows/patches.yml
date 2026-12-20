@@ -1,0 +1,34 @@
+name: Actualizar parches
+
+# Pide a Sony la lista de parches de Minecraft PS4 (CUSA00744, CUSA00265, CUSA00283) y actualiza catalog.json.
+# Corre una vez al dia, a mano (Actions > Actualizar parches > Run workflow) o al cambiar update_patches.py.
+on:
+  schedule:
+    - cron: "17 9 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "update_patches.py"
+
+permissions:
+  contents: write
+
+jobs:
+  patches:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generar catalog.json desde Sony
+        run: python3 update_patches.py
+
+      - name: Subir catalog.json si cambio
+        run: |
+          git config user.name "McPatch catalogo"
+          git config user.email "actions@users.noreply.github.com"
+          git add catalog.json
+          git diff --cached --quiet && { echo "Sin cambios en el catalogo."; exit 0; }
+          git commit -m "Actualizar catalogo de parches (automatico)"
+          git pull --rebase origin main || true
+          git push origin HEAD:main

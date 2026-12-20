@@ -1,0 +1,82 @@
+name: Build PKG
+
+# Compila el PKG de McPatch al subir codigo de la app a main (no cuando solo cambia el catalogo, el PKG ya hecho o los scripts).
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths-ignore:
+      - "McPatch.pkg"
+      - "app_update.json"
+      - "catalog.json"
+      - "update_patches.py"
+      - "**.md"
+      - ".github/workflows/patches.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      OO_PS4_TOOLCHAIN: ${{ github.workspace }}/oo-toolchain
+      DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: "1"
+      APP_DIR: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version (archivo VERSION; si no existe, 1.<numero de build>)
+        run: echo "APP_VER=$(tr -d ' \r\n' < VERSION 2>/dev/null || echo 1.${{ github.run_number }})" >> "$GITHUB_ENV"
+
+      - name: Instalar compilador y dependencias
+        run: sudo apt-get update && sudo apt-get install -y clang lld libicu-dev libssl-dev
+
+      - name: Descargar OpenOrbis PS4 Toolchain (ultimo release)
+        run: |
+          mkdir -p dl "$OO_PS4_TOOLCHAIN"
+          gh release download --repo OpenOrbis/OpenOrbis-PS4-Toolchain --pattern '*.tar.gz' --dir dl
+          tar -xzf dl/*.tar.gz -C "$OO_PS4_TOOLCHAIN"
+          # si el tar trae una carpeta raiz, subir su contenido un nivel
+          if [ ! -f "$OO_PS4_TOOLCHAIN/link.x" ]; then
+            inner=$(dirname "$(find "$OO_PS4_TOOLCHAIN" -name link.x | head -1)")
+            cp -a "$inner"/. "$OO_PS4_TOOLCHAIN"/
+          fi
+          chmod +x "$OO_PS4_TOOLCHAIN"/bin/linux/* || true
+          ls "$OO_PS4_TOOLCHAIN"
+
+      - name: Compilar PKG
+        run: make -C "$APP_DIR" VERSION="$APP_VER"
+
+      - name: Subir PKG como artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: McPatch-PKG
+          path: ${{ env.APP_DIR }}/*.pkg
+
+      - name: Publicar PKG y app_update.json en el repo (para actualizar desde la app con L3)
+        if: github.ref == 'refs/heads/main'
+        run: |
+          pkg=$(ls "$APP_DIR"/*.pkg | head -1)
+          size=$(stat -c %s "$pkg")
+          if [ "$size" -gt 95000000 ]; then echo "::warning::El PKG pesa mas de 95 MB: GitHub no lo aceptara en el repo."; exit 0; fi
+          cp "$pkg" McPatch.pkg
+          python3 - <<'PY'
+          import json, os, subprocess
+          msg = subprocess.run(["git", "log", "-1", "--pretty=%s"], capture_output=True, text=True).stdout.strip()
+          msg = "".join(c for c in msg if 32 <= ord(c) < 127)[:140] or "Nueva version"
+          json.dump([{"name": os.environ["APP_VER"], "summary": msg, "url": "McPatch.pkg",
+                      "size": os.path.getsize("McPatch.pkg")}], open("app_update.json", "w"))
+          PY
+          git config user.name "McPatch build"
+          git config user.email "actions@users.noreply.github.com"
+          git add McPatch.pkg app_update.json
+          git commit -m "PKG $APP_VER (automatico)" || exit 0
+          git pull --rebase origin main || true
+          git push origin HEAD:main
+
+      - name: Publicar en Releases (solo con tag v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: gh release create "${{ github.ref_name }}" "$APP_DIR"/*.pkg --title "McPatch ${{ github.ref_name }}" --notes "PKG para PS4 (OpenOrbis)"
