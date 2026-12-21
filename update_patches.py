@@ -109,6 +109,38 @@ def manifest_pieces(pkg):
     return [p["url"] for p in pieces if p.get("url")] if len(pieces) == 1 else []
 
 
+def manifest_hash(pkg):
+    """SHA-1 de la unica pieza del manifest (si el manifest lo trae); '' si no."""
+    mu = pkg.attrib.get("manifest_url", "")
+    if not mu:
+        return ""
+    try:
+        m = json.loads(fetch(mu).decode("utf-8", "replace"))
+    except Exception as e:
+        log("  manifest %s -> %s" % (mu, e))
+        return ""
+    pieces = m.get("pieces") or []
+    h = str(pieces[0].get("hashValue", "")).lower() if len(pieces) == 1 else ""
+    log("  hash del manifest: %s (%d pieza/s)" % (h or "no hay", len(pieces)))
+    return h if re.fullmatch(r"[0-9a-f]{40}", h) else ""
+
+
+def sha1_of_url(url, expected_size):
+    """Baja el PKG y calcula su SHA-1 (solo en GitHub Actions, una vez por version)."""
+    h = hashlib.sha1()
+    req = urllib.request.Request(url, headers=UA)
+    got = 0
+    with urllib.request.urlopen(req, timeout=120) as r:
+        while True:
+            b = r.read(1 << 20)
+            if not b:
+                break
+            h.update(b)
+            got += len(b)
+    log("  descargado %d bytes (esperado %d)" % (got, expected_size))
+    return h.hexdigest()
+
+
 def parse(xml_bytes, title_id, region):
     """Entradas de catalogo de un -ver.xml: solo los <package> (los delta_info_set son parches delta, no sirven)."""
     root = ET.fromstring(xml_bytes)
@@ -126,10 +158,10 @@ def parse(xml_bytes, title_id, region):
             if n is None:
                 continue
             if size and n > 0 and n != size:
-                log("  (tamano distinto: HEAD %d, XML %d; se acepta igual)" % (n, size))
+                log("  (tamano distinto: HEAD %d, XML %d; se usa el de HEAD)" % (n, size))
             url = cand
-            if n > 0 and not size:
-                size = n
+            if n > 0:
+                size = n  # el tamano real del archivo es el que comprueba la app
             break
         if not url:
             log("  %s %s: no se encontro el PKG completo" % (title_id, ver))
@@ -145,6 +177,7 @@ def parse(xml_bytes, title_id, region):
             "author": region,
             "ver": short_ver(ver)[:11],
             "title_id": title_id,
+            "_mh": manifest_hash(pkg),
         })
     return out
 
@@ -231,6 +264,19 @@ def main():
         for e in entries:
             prev = by_url.get(e["url"])
             e["upd"] = prev.get("upd", today) if prev else today
+            mh = e.pop("_mh", "")
+            if prev and prev.get("sha1"):
+                e["sha1"] = prev["sha1"]  # ya comprobado en una ejecucion anterior
+            elif mh and not local:
+                try:
+                    real = sha1_of_url(e["url"], e["size"])
+                    if real == mh:
+                        e["sha1"] = real
+                        log("  %s %s: SHA-1 comprobado (%s)" % (tid, e["ver"], real))
+                    else:
+                        log("  %s %s: el SHA-1 del manifest NO coincide con el archivo (manifest %s, archivo %s); la app solo comprobara el tamano" % (tid, e["ver"], mh, real))
+                except Exception as ex:
+                    log("  %s %s: no se pudo calcular el SHA-1: %s" % (tid, e["ver"], ex))
             by_url[e["url"]] = e
             got += 1
 

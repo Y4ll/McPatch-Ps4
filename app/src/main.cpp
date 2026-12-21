@@ -12,6 +12,7 @@
 #include "platform.h"
 #include "gfx.h"
 #include "net.h"
+#include "sha1.h"
 #include "install.h"
 
 static void crumb(const char *what);
@@ -608,6 +609,7 @@ static void fmt_count(long n, char *out, size_t cap) {
 
 static bool quiet_job() { return g_busyKind == 4 || g_busyKind == 5 || (g_busyKind == 3 && g_updSilent) || (g_busyKind == 1 && g_catSilent); }
 
+static int g_dlPhase = 0;  // 1 = comprobando el archivo bajado (SHA-1)
 static void draw_busy() {
     if (quiet_job()) return;
     if (A.busy) {
@@ -617,15 +619,36 @@ static void draw_busy() {
         unsigned long secs = (unsigned long)((plat_ms() - A.jobStart) / 1000);
         char s[160];
         if (A.dlName[0]) {
-            text(x + 40, y + 30, "Descargando", 2, C_ACCENT);
+            text(x + 40, y + 30, g_dlPhase == 1 ? "Comprobando que el archivo no este danado..." : "Descargando", 2, C_ACCENT);
             text(x + 40, y + 70, A.dlName, 2, C_TEXT, 70);
             int bx = x + 40, by = y + 120, bw = w - 80, bh = 30;
             fill(bx, by, bw, bh, C_BG);
-            if (A.dlTotal > 0) fill(bx, by, (int)((long long)bw * A.dlDone / A.dlTotal), bh, C_OK);
+            if (A.dlTotal > 0) fill(bx, by, (int)((long long)bw * A.dlDone / A.dlTotal), bh, g_dlPhase == 1 ? C_ACCENT : C_OK);
             char a1[24], b1[24];
             fmt_size(A.dlDone, a1, sizeof(a1));
             fmt_size(A.dlTotal, b1, sizeof(b1));
-            snprintf(s, sizeof(s), "%s / %s   %lus   (Circulo: cancelar)", a1, b1, secs);
+            // velocidad (media de los ultimos segundos) y tiempo restante
+            static uint64_t sT = 0;
+            static long sD = 0;
+            static double sSpeed = 0;
+            uint64_t now = plat_ms();
+            if (sT == 0 || A.dlDone < sD || now - sT > 5000 || secs == 0) { sT = now; sD = A.dlDone; sSpeed = 0; }
+            else if (now - sT >= 1000) {
+                double inst = (double)(A.dlDone - sD) * 1000.0 / (double)(now - sT);
+                sSpeed = sSpeed > 0 ? sSpeed * 0.7 + inst * 0.3 : inst;
+                sT = now;
+                sD = A.dlDone;
+            }
+            char sp[48] = "", eta[48] = "";
+            if (g_dlPhase == 0 && sSpeed > 1024) {
+                snprintf(sp, sizeof(sp), "   %.1f MB/s", sSpeed / 1048576.0);
+                if (A.dlTotal > A.dlDone) {
+                    unsigned long left = (unsigned long)((double)(A.dlTotal - A.dlDone) / sSpeed);
+                    if (left >= 3600) snprintf(eta, sizeof(eta), "   quedan %luh %02lum", left / 3600, (left % 3600) / 60);
+                    else snprintf(eta, sizeof(eta), "   quedan %lum %02lus", left / 60, left % 60);
+                }
+            }
+            snprintf(s, sizeof(s), "%s / %s   %lus%s%s   (Circulo: %s)", a1, b1, secs, sp, eta, g_dlPhase == 1 ? "cancelar" : "pausar");
             text(bx, by + 50, s, 2, C_DIM);
         } else {
             if (A.mode == M_GITHUB) {
@@ -648,6 +671,68 @@ static void draw_heart(int x, int y, int sc, uint32_t c) {
     for (int r = 0; r < 8; r++)
         for (int b = 0; b < 8; b++)
             if (H[r] & (0x80 >> b)) fill(x + b * sc, y + r * sc, sc, sc, c);
+}
+
+// ---- Minecraft instalado: lee la version en <appmeta>/<CUSA>/param.sfo ----
+struct McInst { const char *tid; int reg; bool found; char ver[16]; int num; };
+static McInst g_inst[3] = {{"CUSA00744", 1, false, "", 0}, {"CUSA00265", 2, false, "", 0}, {"CUSA00283", 3, false, "", 0}};
+
+static int ver_num(const char *v) {  // "03.54" / "3.54" -> 354
+    int a = 0, b = 0;
+    int k = sscanf(v ? v : "", "%d.%d", &a, &b);
+    return k >= 1 ? a * 100 + (k >= 2 ? b : 0) : 0;
+}
+
+static unsigned rd_u32(const unsigned char *p) { return p[0] | (p[1] << 8) | (p[2] << 16) | ((unsigned)p[3] << 24); }
+
+// Busca una clave de texto en un param.sfo (formato PSF). Devuelve true si la encontro.
+static bool sfo_get(const char *path, const char *key, char *out, size_t cap) {
+    FILE *f = fopen(path, "rb");
+    if (!f) return false;
+    static unsigned char buf[65536];
+    size_t n = fread(buf, 1, sizeof(buf), f);
+    fclose(f);
+    if (n < 20 || memcmp(buf, "\0PSF", 4) != 0) return false;
+    unsigned kt = rd_u32(buf + 8), dt = rd_u32(buf + 12), cnt = rd_u32(buf + 16);
+    if (cnt > 200) cnt = 200;
+    for (unsigned i = 0; i < cnt; i++) {
+        size_t e = 20 + (size_t)i * 16;
+        if (e + 16 > n) break;
+        unsigned ko = buf[e] | (buf[e + 1] << 8), dlen = rd_u32(buf + e + 4), doff = rd_u32(buf + e + 12);
+        if (kt + ko >= n || dt + doff >= n) continue;
+        if (strcmp((const char *)buf + kt + ko, key) != 0) continue;
+        size_t m = dlen < cap - 1 ? dlen : cap - 1;
+        if (dt + doff + m > n) m = n - dt - doff;
+        memcpy(out, buf + dt + doff, m);
+        out[m] = 0;
+        return true;
+    }
+    return false;
+}
+
+static void detect_installed() {
+    for (int i = 0; i < 3; i++) {
+        char p[200], v[32] = "";
+        snprintf(p, sizeof(p), "%s/%s/param.sfo", plat_appmeta_dir(), g_inst[i].tid);
+        g_inst[i].found = sfo_get(p, "APP_VER", v, sizeof(v)) || sfo_get(p, "VERSION", v, sizeof(v));
+        snprintf(g_inst[i].ver, sizeof(g_inst[i].ver), "%s", g_inst[i].found ? v : "");
+        g_inst[i].num = g_inst[i].found ? ver_num(v) : 0;
+    }
+}
+
+static int inst_for_item(const Item &it) {  // indice de g_inst del juego al que pertenece el parche, o -1
+    for (int i = 0; i < 3; i++) if (!strncmp(it.id, g_inst[i].tid, 9)) return i;
+    return -1;
+}
+static int inst_first_found() {
+    for (int i = 0; i < 3; i++) if (g_inst[i].found) return i;
+    return -1;
+}
+// 0 = sin datos, 1 = ya lo tienes (instalado >= parche), 2 = te falta (parche mas nuevo que lo instalado)
+static int item_state(const Item &it) {
+    int k = inst_for_item(it);
+    if (k < 0 || !g_inst[k].found) return 0;
+    return g_inst[k].num >= ver_num(it.ver) ? 1 : 2;
 }
 
 // ---- Diseno propio de McPatch: minimalista, blanco con azul cielo (paleta fija, no usa los temas) ----
@@ -704,10 +789,24 @@ static void draw_card(int idx, int x, int y, bool sel) {
     fmt_size(it.size, sz, sizeof(sz));
     int sx = x + CARD_W - 40 - text_w(sz, 3);
     text(sx, y + 34, sz, 3, P_TEXT);
-    if (it.have) {
-        int bw = text_w("BAJADO", 2) + 28;
-        rrect(sx - 28 - bw, y + 40, bw, 40, 20, P_BLUE);
-        text(sx - 28 - bw + 14, y + 47, "BAJADO", 2, P_BG);
+    int rx = sx - 24;  // insignias, de derecha a izquierda
+    int st = item_state(it);
+    char pp[300];
+    snprintf(pp, sizeof(pp), "/data/pkg/%s", it.file);
+    bool d = false;
+    long fsz = 0;
+    bool have = it.file[0] && plat_stat(pp, &d, &fsz) && !d;
+    struct B { const char *t; uint32_t bg, fg; } bs[3];
+    int nb = 0;
+    if (st == 1) bs[nb++] = {"INSTALADO", RGB(84, 190, 140), P_BG};
+    else if (st == 2) bs[nb++] = {"PARA TI", P_BLUE, P_BG};
+    if (have) bs[nb++] = {"BAJADO", P_BLUE_L, P_TEXT};
+    if (it.flag == 1) bs[nb++] = {"NUEVO", RGB(255, 150, 60), P_BG};
+    for (int i = 0; i < nb; i++) {
+        int bw = text_w(bs[i].t, 2) + 28;
+        rrect(rx - bw, y + 40, bw, 40, 20, bs[i].bg);
+        text(rx - bw + 14, y + 47, bs[i].t, 2, bs[i].fg);
+        rx -= bw + 12;
     }
 }
 
@@ -795,6 +894,23 @@ static void draw_list() {
         snprintf(c, sizeof(c), "%d parche%s", reg_count(r), reg_count(r) == 1 ? "" : "s");
         text(56, ty + 38, c, 2, P_DIM);
     }
+    text(40, 575, "TU MINECRAFT", 2, P_DIM);
+    int iy = 612, shown = 0;
+    for (int k = 0; k < 3; k++) {
+        if (!g_inst[k].found) continue;
+        shown++;
+        char l[40];
+        snprintf(l, sizeof(l), "%s  v%d.%02d", REG_LABEL[g_inst[k].reg], g_inst[k].num / 100, g_inst[k].num % 100);
+        text(40, iy - 10, l, 3, P_TEXT, 17);
+        int best = 0;  // parche mas nuevo del catalogo para ese juego
+        for (int i = 0; A.cat && i < A.catN; i++)
+            if (!strncmp(A.cat[i].id, g_inst[k].tid, 9) && ver_num(A.cat[i].ver) > best) best = ver_num(A.cat[i].ver);
+        char l2[40];
+        if (best > g_inst[k].num) { snprintf(l2, sizeof(l2), "Hay parche %d.%02d", best / 100, best % 100); text(40, iy + 28, l2, 2, P_BLUE); }
+        else if (best > 0) text(40, iy + 28, "Estas al dia", 2, RGB(84, 190, 140));
+        iy += 84;
+    }
+    if (!shown) text(40, iy - 4, "No detectado", 2, P_DIM);
     char vs[64];
     snprintf(vs, sizeof(vs), "v%s", APP_VERSION);
     text(40, SCREEN_H - 250, vs, 3, P_TEXT);
@@ -830,9 +946,9 @@ static void draw_list() {
     draw_busy();
     // barra de botones
     fill(442, SCREEN_H - 96, SCREEN_W - 442, 2, P_LINE);
-    static const char *HINT[6] = {"X Descargar", "< > Region", "Cuad Buscar", "Opt Recargar", "L3 Update", "Tri Ajustes"};
-    int gap = 16, x0 = GRID_X0, total = SCREEN_W - 40 - x0, w = (total - gap * 5) / 6;
-    for (int i = 0; i < 6; i++) draw_pill(x0 + i * (w + gap), SCREEN_H - 68, w, HINT[i]);
+    static const char *HINT[7] = {"X Descargar", "< > Region", "Cuad Buscar", "L2 Limpiar", "Opt Recarga", "L3 Update", "Tri Ajustes"};
+    int gap = 10, x0 = GRID_X0, total = SCREEN_W - 40 - x0, w = (total - gap * 6) / 7;
+    for (int i = 0; i < 7; i++) draw_pill(x0 + i * (w + gap), SCREEN_H - 68, w, HINT[i]);
 }
 
 static void draw_keyboard() {
@@ -1082,6 +1198,10 @@ struct Job {
     int page, pages;             // modo PC: pagina devuelta y total
     char *raw;                   // kind 4: JSON del detalle
     char id[24];                 // kind 4: add-on pedido
+    char sha1[44];               // kind 2: hash esperado (vacio: solo se comprueba el tamano)
+    long expect;                 // kind 2: tamano esperado en bytes (0: no se sabe)
+    bool isPkg;                  // kind 2: PKG de parche (se puede reanudar)
+    std::atomic<int> phase;      // kind 2: 0 = descargando, 1 = comprobando el archivo
 };
 static Job *g_job = NULL;
 static Item g_prevCat[MAX_ITEMS];  // catalogo anterior, para detectar novedades al actualizar
@@ -1134,20 +1254,71 @@ static void job_main(Job *j) {
     } else {
         char part[420];
         snprintf(part, sizeof(part), "%s.part", j->finalPath);
-        FILE *fp = fopen(part, "wb");
+        long have = 0;  // bytes ya bajados de una descarga anterior (se reanuda desde ahi)
+        if (j->isPkg && j->mode == M_GITHUB) {
+            bool d = false;
+            long sz = 0;
+            if (plat_stat(part, &d, &sz) && !d) have = sz;
+            if (have > 0 && j->expect > 0 && have >= j->expect) have = 0;
+        }
+        FILE *fp = fopen(part, have > 0 ? "ab" : "wb");
         if (!fp) {
             snprintf(j->err, sizeof(j->err), "No se pudo crear %s", part);
         } else {
+            g_plat_range_from = have;
             int st = (j->mode == M_GITHUB)
                          ? fetch(j->url, NULL, NULL, 0, fp, job_progress, j, j->err, sizeof(j->err))
                          : http_get(j->srv, j->path, NULL, NULL, 0, fp, job_progress, j, j->err, sizeof(j->err));
+            g_plat_range_from = 0;
             fclose(fp);
             if (st != 200) {
-                remove(part);
+                // Corte de red o cancelado en un PKG: se deja el .part para reanudar. Cualquier otra cosa: se borra.
+                if (!(j->isPkg && st == -1)) remove(part);
             } else {
-                remove(j->finalPath);
-                if (rename(part, j->finalPath) == 0) j->ok = 1;
-                else snprintf(j->err, sizeof(j->err), "No se pudo renombrar a %s", j->finalPath);
+                bool good = true;
+                bool d = false;
+                long sz = 0;
+                if (j->expect > 0 && plat_stat(part, &d, &sz) && sz != j->expect) {
+                    snprintf(j->err, sizeof(j->err), "tamano incorrecto (%ld de %ld bytes): vuelve a descargarlo", sz, j->expect);
+                    remove(part);
+                    good = false;
+                }
+                if (good && j->sha1[0]) {  // comprobar el contenido con SHA-1
+                    j->phase = 1;
+                    j->done = 0;
+                    j->total = j->expect;
+                    FILE *vf = fopen(part, "rb");
+                    if (vf) {
+                        Sha1 c;
+                        sha1_init(&c);
+                        static unsigned char vb[1 << 20];
+                        long dn = 0;
+                        size_t k;
+                        bool cancelled = false;
+                        while ((k = fread(vb, 1, sizeof(vb), vf)) > 0) {
+                            sha1_update(&c, vb, k);
+                            dn += (long)k;
+                            j->done = dn;
+                            if (j->cancel.load()) { cancelled = true; break; }
+                        }
+                        fclose(vf);
+                        char hex[41];
+                        sha1_final_hex(&c, hex);
+                        if (cancelled) {
+                            snprintf(j->err, sizeof(j->err), "comprobacion cancelada (el archivo bajado se conserva como .part)");
+                            good = false;
+                        } else if (strcasecmp(hex, j->sha1) != 0) {
+                            snprintf(j->err, sizeof(j->err), "el archivo no coincide con el de Sony (danado). Se borro; vuelve a descargarlo");
+                            remove(part);
+                            good = false;
+                        }
+                    }
+                }
+                if (good) {
+                    remove(j->finalPath);
+                    if (rename(part, j->finalPath) == 0) j->ok = 1;
+                    else snprintf(j->err, sizeof(j->err), "No se pudo renombrar a %s", j->finalPath);
+                }
             }
         }
     }
@@ -1176,6 +1347,10 @@ static Job *job_new(int kind) {
     j->pages = 1;
     j->raw = NULL;
     j->id[0] = 0;
+    j->sha1[0] = 0;
+    j->expect = 0;
+    j->isPkg = false;
+    j->phase = 0;
     return j;
 }
 
@@ -1264,6 +1439,7 @@ static void check_app_update() {
         Job *j = job_new(2);
         snprintf(j->finalPath, sizeof(j->finalPath), "/data/pkg/McPatch-%s.pkg", g_upd.ver);
         snprintf(j->url, sizeof(j->url), "%s", g_upd.url);
+        j->expect = g_upd.size;  // comprueba que el PKG de la app bajo completo
         snprintf(A.dlName, sizeof(A.dlName), "McPatch %s (PKG)", g_upd.ver);
         A.dlDone = 0;
         A.dlTotal = g_upd.size;
@@ -1330,14 +1506,51 @@ static void start_download_idx(int idx) {
     mkdir_p(dir);
     g_pkgDl = isPkg;
 
+    // .part de una descarga anterior: se reanuda desde ahi
+    char partPath[430];
+    snprintf(partPath, sizeof(partPath), "%s/%s.part", dir, fname);
+    long partSz = 0;
+    {
+        bool pd = false;
+        long sz = 0;
+        if (isPkg && A.mode == M_GITHUB && plat_stat(partPath, &pd, &sz) && !pd && sz > 0 && (it.size <= 0 || sz < it.size)) partSz = sz;
+    }
+    // espacio libre: avisa antes de empezar; con X otra vez (en 6 s) se intenta igual
+    if (isPkg && it.size > 0) {
+        long need = it.size - partSz + 64L * 1024 * 1024;
+        long freeB = plat_free_space(dir);
+        if (freeB >= 0 && freeB < need) {
+            static int warnIdx = -1;
+            static uint64_t warnAt = 0;
+            if (!(warnIdx == idx && plat_ms() - warnAt < 6000)) {
+                warnIdx = idx;
+                warnAt = plat_ms();
+                char a1[24], b1[24];
+                fmt_size(need, a1, sizeof(a1));
+                fmt_size(freeB, b1, sizeof(b1));
+                set_status(C_ERR, "Poco espacio: necesitas %s libres y hay %s. Pulsa X otra vez para intentarlo igual.", a1, b1);
+                sfx(SFX_ERROR);
+                g_bulk = false;
+                return;
+            }
+        }
+    }
+
     Job *j = job_new(2);
     snprintf(j->finalPath, sizeof(j->finalPath), "%s/%s", dir, fname);
     if (A.mode == M_GITHUB) snprintf(j->url, sizeof(j->url), "%s", it.url);
     else snprintf(j->path, sizeof(j->path), "/download/%s", it.id);
+    j->isPkg = isPkg;
+    j->expect = isPkg ? it.size : 0;
+    snprintf(j->sha1, sizeof(j->sha1), "%s", isPkg ? it.sha1 : "");
     snprintf(A.dlName, sizeof(A.dlName), "%s", it.name);
-    A.dlDone = 0;
+    A.dlDone = partSz;
     A.dlTotal = it.size;
-    if (g_bulk) set_status(C_TEXT, "Descargando %d de %d: %s", g_bulkDone + 1, g_bulkTotal, fname);
+    if (partSz > 0) {
+        char a1[24];
+        fmt_size(partSz, a1, sizeof(a1));
+        set_status(C_TEXT, "Reanudando %s desde %s...", fname, a1);
+    } else if (g_bulk) set_status(C_TEXT, "Descargando %d de %d: %s", g_bulkDone + 1, g_bulkTotal, fname);
     else set_status(C_TEXT, "Descargando %s...", fname);
     job_start(j);
 }
@@ -1399,6 +1612,7 @@ static void job_poll() {
     if (!j) return;
     A.dlDone = j->done.load();
     if (j->total.load() > 0) A.dlTotal = j->total.load();
+    g_dlPhase = j->phase.load();
     if (!j->finished.load()) return;
 
     if (j->kind == 4 && j->mode == M_GITHUB) {
@@ -1484,10 +1698,21 @@ static void job_poll() {
             build_ver_list();
             // Revision automatica sin novedades: no tocamos la lista que el usuario esta viendo.
             if (!(g_catSilent && wasLoaded && nNew + nUpd == 0)) filter_catalog();
+            detect_installed();
+            static bool autoReg = false;
+            if (!autoReg) {  // la primera vez, deja solo la region de tu Minecraft
+                autoReg = true;
+                int k = inst_first_found();
+                if (k >= 0 && g_reg == 0) {
+                    g_reg = g_inst[k].reg;
+                    snprintf(A.query, sizeof(A.query), "%s", REG_Q[g_reg]);
+                    filter_catalog();
+                }
+            }
             if (wasLoaded) {
                 if (nNew + nUpd == 0) {
-                    if (!g_catSilent) set_status(C_OK, "Catalogo al dia: %d add-on(s), sin novedades.", A.catN);
-                } else set_status(C_OK, "Hay novedades en GitHub: %d nuevo(s), %d actualizado(s). Pulsa L2 para bajarlos.", nNew, nUpd);
+                    if (!g_catSilent) set_status(C_OK, "Catalogo al dia: %d parche(s), sin novedades.", A.catN);
+                } else set_status(C_OK, "Hay novedades en GitHub: %d nuevo(s), %d actualizado(s). Los nuevos salen marcados.", nNew, nUpd);
             } else if (nNew + nUpd > 0) {
                 set_status(C_OK, "Desde la ultima vez: %d nuevo(s), %d actualizado(s).", nNew, nUpd);
             }
@@ -1547,6 +1772,7 @@ static void job_poll() {
     }
     A.busy = false;
     A.dlName[0] = 0;
+    g_dlPhase = 0;
     g_pkgDl = false;
     g_musDl = false;
     g_busyKind = 0;
@@ -1597,6 +1823,37 @@ static void job_cancel() {
 }
 
 #include "install_ui.h"
+
+// Limpiar (L2): borra de /data/pkg los .part a medias y los parches que ya tienes instalados.
+static void cleanup_pkgs() {
+    if (g_job) return;
+    detect_installed();
+    long freed = 0;
+    int nFiles = 0, nKept = 0;
+    for (int i = 0; A.cat && i < A.catN; i++) {
+        const Item &it = A.cat[i];
+        if (!it.file[0]) continue;
+        char p[320], pp[330];
+        snprintf(p, sizeof(p), "/data/pkg/%s", it.file);
+        snprintf(pp, sizeof(pp), "%s.part", p);
+        bool d = false;
+        long sz = 0;
+        if (plat_stat(pp, &d, &sz) && !d && remove(pp) == 0) { freed += sz; nFiles++; }
+        if (plat_stat(p, &d, &sz) && !d) {
+            if (item_state(it) == 1) { if (remove(p) == 0) { freed += sz; nFiles++; } }
+            else nKept++;
+        }
+    }
+    if (nFiles == 0) {
+        if (nKept > 0 && inst_first_found() < 0) set_status(C_DIM, "No detecto tu Minecraft, asi que no se borra ningun PKG bajado (%d guardado/s).", nKept);
+        else set_status(C_DIM, "Nada que limpiar: no hay PKG ya instalados ni descargas a medias.");
+        return;
+    }
+    char a1[24];
+    fmt_size(freed, a1, sizeof(a1));
+    set_status(C_OK, "Limpieza lista: %d archivo(s) borrados, %s libres.", nFiles, a1);
+    sfx(SFX_DONE);
+}
 
 #include "input.h"
 

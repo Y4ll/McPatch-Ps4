@@ -60,3 +60,10 @@ bool plat_game_in_background();
 int plat_resume_game(const char *cusa);
 int plat_big_app_id();  // AppId del juego en segundo plano (<= 0: ninguno), para diagnostico
 int plat_jb_status();  // resultado del jailbreak de la app (0 = ok, otro = error), para diagnostico
+
+// Espacio libre (bytes) en el disco de esa ruta; -1 si no se sabe.
+long plat_free_space(const char *path);
+// Carpeta con los datos de cada juego instalado (<carpeta>/<CUSA>/param.sfo). En PC de prueba: MCPATCH_APPMETA.
+const char *plat_appmeta_dir();
+// Si es > 0, plat_https_get pide "Range: bytes=N-" y anade al archivo (reanudar descarga). Lo pone y lo quita quien descarga.
+extern long g_plat_range_from;

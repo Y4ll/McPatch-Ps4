@@ -146,3 +146,14 @@ int plat_https_put(const char *url, const char *token, const char *body, long bl
     if (resp && respcap) snprintf(resp, respcap, "{}");
     return 201;
 }
+
+#include <sys/statvfs.h>
+long g_plat_range_from = 0;
+const char *plat_appmeta_dir() { const char *e = getenv("MCPATCH_APPMETA"); return e ? e : "/nonexistent-appmeta"; }
+long plat_free_space(const char *path) {
+    const char *e = getenv("MCPATCH_FREE");  // prueba: fuerza el espacio libre (bytes)
+    if (e) return atol(e);
+    struct statvfs v;
+    if (statvfs(path, &v) != 0) return -1;
+    return (long)((double)v.f_frsize * (double)v.f_bavail);
+}

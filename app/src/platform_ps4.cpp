@@ -10,6 +10,7 @@
 #include <orbis/Net.h>
 #include <orbis/Sysmodule.h>
 #include <thread>
+#include <unistd.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -59,6 +60,20 @@ static bool https_init() {
     return true;
 }
 
+extern "C" int mc_AddReqHeader(int id, const char *name, const char *value, unsigned mode) __asm__("sceHttpAddRequestHeader");
+long g_plat_range_from = 0;
+extern "C" int mc_statvfs(const char *path, void *buf) __asm__("statvfs") __attribute__((weak));
+const char *plat_appmeta_dir() { return "/user/appmeta"; }
+long plat_free_space(const char *path) {
+    if (!mc_statvfs) return -1;
+    unsigned long v[16];  // struct statvfs (musl): f_bsize, f_frsize, f_blocks, f_bfree, f_bavail...
+    memset(v, 0, sizeof(v));
+    if (mc_statvfs(path, v) != 0) return -1;
+    double free_b = (double)v[1] * (double)v[4];
+    if (free_b < 1048576.0 || free_b > 1.0e14) return -1;  // valores que no tienen sentido: no se sabe
+    return (long)free_b;
+}
+
 struct HttpIds {
     int tpl = 0, conn = 0, req = 0;
     ~HttpIds() {
@@ -84,12 +99,18 @@ int plat_https_get(const char *url, char **out_buf, long *out_len, long max_len,
     h.req = sceHttpCreateRequestWithURL(h.conn, ORBIS_METHOD_GET, url, 0);
     if (h.req < 0) { snprintf(err, errcap, "peticion invalida (0x%08X)", (unsigned)h.req); h.req = 0; return -1; }
 
+    long resume = (fp && !out_buf) ? g_plat_range_from : 0;
+    if (resume > 0) {
+        char rg[48];
+        snprintf(rg, sizeof(rg), "bytes=%ld-", resume);
+        mc_AddReqHeader(h.req, "Range", rg, 0);
+    }
     int r = sceHttpSendRequest(h.req, NULL, 0);
     if (r < 0) { snprintf(err, errcap, "sin respuesta (0x%08X): revisa tu internet", (unsigned)r); return -1; }
 
     int32_t status = 0;
     if (sceHttpGetStatusCode(h.req, &status) < 0) { snprintf(err, errcap, "respuesta HTTP invalida"); return -1; }
-    if (status != 200) { snprintf(err, errcap, "el servidor respondio HTTP %d", (int)status); return status; }
+    if (status != 200 && !(resume > 0 && status == 206)) { snprintf(err, errcap, "el servidor respondio HTTP %d", (int)status); return status; }
 
     long total = -1;
     int lenType = 0;
@@ -99,6 +120,14 @@ int plat_https_get(const char *url, char **out_buf, long *out_len, long max_len,
 
     char *buf = NULL;
     long got = 0;
+    if (resume > 0 && status == 206) {  // el servidor continua donde nos quedamos
+        got = resume;
+        if (total >= 0) total += resume;
+    } else if (resume > 0 && status == 200) {  // ignoro el Range: empieza de nuevo, vaciamos lo anterior
+        fflush(fp);
+        if (ftruncate(fileno(fp), 0) != 0) { snprintf(err, errcap, "no se pudo reiniciar el archivo"); return -1; }
+        fseek(fp, 0, SEEK_SET);
+    }
     if (out_buf) {
         buf = (char *)malloc((size_t)max_len + 1);
         if (!buf) { snprintf(err, errcap, "sin memoria"); return -1; }
@@ -344,7 +373,6 @@ void plat_audio_start(bool (*render)(int16_t *, int)) {
 
 // ---------- PUT https con cabecera Authorization (para publicar packs en GitHub) ----------
 // Se enlaza por nombre de simbolo para no depender de como se llame la constante/firma en la cabecera del SDK.
-extern "C" int mc_AddReqHeader(int id, const char *name, const char *value, unsigned mode) __asm__("sceHttpAddRequestHeader");
 
 int plat_https_put(const char *url, const char *token, const char *body, long blen, char *resp, size_t respcap, char *err, size_t errcap) {
     if (!g_httpOk) { snprintf(err, errcap, "no se pudo iniciar la red HTTPS"); return -1; }

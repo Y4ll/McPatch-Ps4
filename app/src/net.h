@@ -193,6 +193,7 @@ struct Item {
     char ver[12];           // version de Minecraft mas nueva del pack (catalogo: "ver")
     char vers[48];          // todas las versiones, separadas por coma ("vers")
     char cls[8];            // tipo: tex, add, map, skin... ("cls")
+    char sha1[44];          // SHA-1 del archivo completo (opcional, "sha1"): la app lo comprueba al terminar
     char img[20];           // miniatura del catalogo: thumbs/<img>.t96 ("img")
     unsigned char have, fav, hasdesc, nshots;  // la app: ya descargado / favorito
     unsigned char th;       // 1 = el servidor tiene miniatura
@@ -275,6 +276,7 @@ static int parse_items(const char *json, Item *items, int max) {
             else if (!strcmp(key, "dl")) it.dl = num;
             else if (!strcmp(key, "th")) it.th = num ? 1 : 0;
             else if (!strcmp(key, "ver")) snprintf(it.ver, sizeof(it.ver), "%s", val);
+            else if (!strcmp(key, "sha1")) snprintf(it.sha1, sizeof(it.sha1), "%s", val);
             else if (!strcmp(key, "vers")) snprintf(it.vers, sizeof(it.vers), "%s", val);
             else if (!strcmp(key, "cls")) snprintf(it.cls, sizeof(it.cls), "%s", val);
             else if (!strcmp(key, "shots")) it.nshots = num > 3 ? 3 : (unsigned char)(num < 0 ? 0 : num);
