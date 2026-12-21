@@ -29,3 +29,9 @@ Los PKG no se guardan en este repo: se descargan directo de los servidores de So
 ## Uso en la PS4
 Mismos controles que McStore: **X** abre el detalle y descarga, **Options** recarga el catálogo, **Triángulo** ajustes.
 Los `.pkg` quedan en `/data/pkg`; el parche debe ser del mismo Title ID/región que tu juego.
+
+## Versiones antiguas
+Sony solo publica la versión más reciente de cada región. `update_patches.py` conserva en `catalog.json` las que ya vio,
+así el historial crece solo. Para añadir una versión vieja, pon su enlace en `manual_patches.json`:
+`[{"title_id": "CUSA00744", "ver": "03.50", "url": "http://gs2.ww.prod.dl.playstation.net/.../archivo.pkg"}]`
+y ejecuta **Actualizar parches**. El script comprueba que el enlace exista antes de guardarlo.

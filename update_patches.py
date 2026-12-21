@@ -150,8 +150,44 @@ def parse(xml_bytes, title_id, region):
 
 
 def good(e):
-    """Descarta entradas viejas mal generadas (delta, sin version o sin tamano)."""
-    return bool(e.get("ver")) and e.get("size", 0) > 0 and "-DP." not in e.get("url", "")
+    """Descarta entradas viejas mal generadas (delta o sin version)."""
+    return bool(e.get("ver")) and "-DP." not in e.get("url", "")
+
+
+MANUAL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "manual_patches.json")
+
+
+def manual_entries():
+    """Versiones antiguas que Sony ya no lista: se anaden a mano en manual_patches.json
+    ([{"title_id": "CUSA00744", "ver": "3.50", "url": "http://gs2.ww.prod.dl.playstation.net/...pkg"}, ...])."""
+    try:
+        items = json.load(open(MANUAL, encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    out = []
+    for m in items if isinstance(items, list) else []:
+        tid, url, ver = m.get("title_id", ""), m.get("url", ""), str(m.get("ver", ""))
+        if tid not in TITLES or not url.lower().endswith(".pkg") or not ver:
+            log("manual_patches.json: entrada ignorada (falta title_id valido, ver o url .pkg): %s" % m)
+            continue
+        n = head_size(url)
+        if n is None:
+            log("manual %s %s: el enlace ya no existe, se omite" % (tid, ver))
+            continue
+        size = n if n > 0 else int(m.get("size", 0) or 0)
+        region = TITLES[tid]
+        out.append({
+            "id": "%s-%s" % (tid, ver),
+            "name": "Minecraft PS4 %s (%s)" % (short_ver(ver), region),
+            "summary": "Parche %s de Minecraft PS4 Edition, %s (%s)." % (ver, region, tid),
+            "file": url.split("?")[0].rsplit("/", 1)[-1],
+            "url": url,
+            "size": size,
+            "author": region,
+            "ver": short_ver(ver)[:11],
+            "title_id": tid,
+        })
+    return out
 
 
 def save_debug():
@@ -197,6 +233,12 @@ def main():
             e["upd"] = prev.get("upd", today) if prev else today
             by_url[e["url"]] = e
             got += 1
+
+    for e in manual_entries():
+        prev = by_url.get(e["url"])
+        e["upd"] = prev.get("upd", today) if prev else today
+        by_url[e["url"]] = e
+        log("manual %s %s: ok" % (e["title_id"], e["ver"]))
 
     save_debug()
     order = list(TITLES)  # America, Europa/Asia, Japon; dentro de cada region, la version mas nueva primero
