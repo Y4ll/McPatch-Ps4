@@ -41,10 +41,29 @@ def ver_url(title_id):
     return "%s/%s/%s/%s-ver.xml" % (HOST, title_id, h, title_id)
 
 
+DEBUG = []  # se guarda en patches_debug.txt para poder ver que contesto Sony
+
+
+def log(msg):
+    print(msg)
+    DEBUG.append(msg)
+
+
 def fetch(url):
-    req = urllib.request.Request(url, headers={"User-Agent": "libhttp/9.00 (PlayStation 4)"})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return r.read()
+    """Prueba https y luego http. Devuelve los bytes de la respuesta o lanza el ultimo error."""
+    last = None
+    for u in (url, url.replace("https://", "http://", 1)):
+        req = urllib.request.Request(u, headers={"User-Agent": "libhttp/9.00 (PlayStation 4)"})
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                data = r.read()
+                log("  %s -> HTTP %s, %d bytes" % (u, r.status, len(data)))
+                log("  inicio: %r" % data[:600])
+                return data
+        except Exception as e:
+            log("  %s -> %s" % (u, e))
+            last = e
+    raise last
 
 
 def short_ver(v):
@@ -83,6 +102,13 @@ def parse(xml_bytes, title_id, region):
     return out
 
 
+def save_debug():
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "patches_debug.txt")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("Ultima ejecucion: %s\n" % datetime.datetime.utcnow().isoformat(timespec="seconds"))
+        f.write("\n".join(DEBUG) + "\n")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--xml", action="append", default=[], help="CUSAxxxxx=archivo.xml (prueba sin red)")
@@ -105,20 +131,21 @@ def main():
                 data = open(local[tid], "rb").read()
             else:
                 url = ver_url(tid)
-                print("Pidiendo %s ..." % url)
+                log("Pidiendo %s" % url)
                 data = fetch(url)
             entries = parse(data, tid, region)
         except Exception as e:  # sin respuesta, 404 (el juego no tiene parches), XML raro...
-            print("AVISO %s (%s): %s" % (tid, region, e), file=sys.stderr)
+            log("AVISO %s (%s): %s" % (tid, region, e))
             failed.append(tid)
             continue
-        print("%s (%s): %d parche(s)" % (tid, region, len(entries)))
+        log("%s (%s): %d parche(s)" % (tid, region, len(entries)))
         for e in entries:
             prev = by_url.get(e["url"])
             e["upd"] = prev.get("upd", today) if prev else today
             by_url[e["url"]] = e
             got += 1
 
+    save_debug()
     if not got and failed:
         print("ERROR: no se obtuvo ningun parche; catalog.json queda como estaba.", file=sys.stderr)
         return 1

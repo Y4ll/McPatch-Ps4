@@ -46,8 +46,11 @@ static void goto_page(int pg) {
 
 static void input_list(uint32_t p) {
     int last = A.n ? A.n - 1 : 0;
-    if (p & BTN_RIGHT) { A.sel = clampi(A.sel + 1, 0, last); scroll_to_sel(); }
-    if (p & BTN_LEFT) { A.sel = clampi(A.sel - 1, 0, last); scroll_to_sel(); }
+    if ((p & (BTN_RIGHT | BTN_LEFT | BTN_CIRCLE)) && A.mode == M_GITHUB) {  // region: todas, America, Europa, Japon
+        g_reg = (g_reg + ((p & BTN_LEFT) ? 3 : 1)) % 4;
+        snprintf(A.query, sizeof(A.query), "%s", REG_Q[g_reg]);
+        start_search();
+    }
     if (p & BTN_DOWN) { A.sel = clampi(A.sel + GRID_COLS, 0, last); scroll_to_sel(); }
     if (p & BTN_UP) { A.sel = clampi(A.sel - GRID_COLS, 0, last); scroll_to_sel(); }
     if (A.mode == M_LAN) {  // L1/R1 cambian de pagina (el servidor devuelve 24 por pagina)
@@ -62,14 +65,6 @@ static void input_list(uint32_t p) {
         A.sort = (A.sort + 1) % 5;
         A.page = 1;
         start_search(true);
-    }
-    if ((p & BTN_CIRCLE) && A.mode == M_GITHUB) {  // region: todas -> America -> Europa -> Japon
-        static const char *REG[4] = {"", "America", "Europa", "Japon"};
-        static int reg = 0;
-        reg = (reg + 1) % 4;
-        snprintf(A.query, sizeof(A.query), "%s", REG[reg]);
-        start_search();
-        if (reg) set_status(C_OK, "Region: %s (%d parches). X descarga.", REG[reg], A.n);
     }
     if (false && (p & BTN_R3) && A.n > 0) {
         bool on = fav_toggle(A.items[A.sel]);

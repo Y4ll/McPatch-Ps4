@@ -589,12 +589,12 @@ static bool g_updCheck = false;  // true mientras se busca una version nueva de 
 static int g_busyKind = 0;        // tipo del trabajo de red en curso (4 = detalle: no tapa la pantalla)
 
 #define GRID_COLS 1
-#define GRID_ROWS 8
-#define CARD_W 1840
-#define CARD_H 88
+#define GRID_ROWS 6
+#define CARD_W 1380
+#define CARD_H 120
 #define CARD_GAP 10
-#define GRID_X0 ((SCREEN_W - (GRID_COLS * CARD_W + (GRID_COLS - 1) * CARD_GAP)) / 2)
-#define GRID_Y 146
+#define GRID_X0 480
+#define GRID_Y 150
 
 static const char *SORT_KEY[5] = {"popular", "downloads", "updated", "new", "name"};
 static const char *SORT_LABEL[5] = {"Popular", "Mas bajado", "Actualizado", "Nuevo", "Nombre"};
@@ -649,40 +649,58 @@ static void draw_heart(int x, int y, int sc, uint32_t c) {
             if (H[r] & (0x80 >> b)) fill(x + b * sc, y + r * sc, sc, sc, c);
 }
 
-// Una fila de parche: [version] nombre + resumen ........ region | tamano | estado
+// ---- Diseno propio de McPatch (paleta fija, no depende del tema de McStore) ----
+#define P_BG RGB(12, 10, 22)
+#define P_SIDE RGB(22, 18, 40)
+#define P_ROW RGB(31, 26, 56)
+#define P_ROWSEL RGB(58, 40, 92)
+#define P_ORANGE RGB(255, 138, 36)
+#define P_PINK RGB(255, 86, 140)
+#define P_CYAN RGB(64, 214, 232)
+#define P_WHITE RGB(240, 238, 250)
+#define P_DIM RGB(150, 142, 182)
+
+static int g_reg = 0;  // 0 = todas, 1 = America, 2 = Europa/Asia, 3 = Japon
+static const char *REG_Q[4] = {"", "America", "Europa", "Japon"};
+static const char *REG_LABEL[4] = {"Todas", "America", "Europa/Asia", "Japon"};
+static uint32_t reg_color(const char *region) {
+    if (strstr(region, "America")) return P_ORANGE;
+    if (strstr(region, "Europa")) return P_PINK;
+    if (strstr(region, "Japon")) return P_CYAN;
+    return P_DIM;
+}
+static int reg_count(int r) {
+    int n = 0;
+    for (int i = 0; A.cat && i < A.catN; i++) if (!r || strstr(A.cat[i].name, REG_Q[r])) n++;
+    return n;
+}
+
+// Una fila de parche: franja de color de la region, version grande, nombre y datos a la derecha.
 static void draw_card(int idx, int x, int y, bool sel) {
     const Item &it = A.items[idx];
+    uint32_t rc = reg_color(it.author);
     if (sel) {
-        fill(x - 6, y - 6, CARD_W + 12, CARD_H + 12, mix(C_BG, C_ACCENT, 40));
-        fill(x - 3, y - 3, CARD_W + 6, CARD_H + 6, C_ACCENT);
-        fill_vgrad(x, y, CARD_W, CARD_H, mix(C_SEL, C_TEXT, 14), C_SEL);
-        fill(x, y, 6, CARD_H, C_ACC2);
+        fill(x - 4, y - 4, CARD_W + 8, CARD_H + 8, rc);
+        fill(x, y, CARD_W, CARD_H, P_ROWSEL);
     } else {
-        fill_vgrad(x, y, CARD_W, CARD_H, mix(C_PANEL, C_TEXT, 7), C_PANEL);
-        fill(x, y, CARD_W, 2, mix(C_PANEL, C_TEXT, 16));
+        fill(x, y, CARD_W, CARD_H, P_ROW);
     }
+    fill(x, y, 14, CARD_H, rc);
     char vb[16];
-    snprintf(vb, sizeof(vb), "v%.8s", it.ver[0] ? it.ver : "?");
-    int bw = (int)strlen(vb) * 24 + 24;
-    fill(x + 20, y + 16, bw, 56, C_ACC2);
-    text(x + 32, y + 28, vb, 3, C_BG);
-    int tx = x + 20 + bw + 24;
-    uint32_t col = sel ? C_TEXT : mix(C_TEXT, C_ACC2, 40);
-    text(tx, y + 10, it.name, 3, col, 52);
-    text(tx, y + 52, it.summary, 2, C_DIM, 78);
-    char b1[24];
-    fmt_size(it.size, b1, sizeof(b1));
-    int sw = text_w(b1, 3);
-    text(x + CARD_W - 30 - sw, y + 28, b1, 3, C_ACCENT);
-    if (it.author[0]) {
-        int rw = text_w(it.author, 2) + 24;
-        fill(x + CARD_W - 30 - sw - 30 - rw, y + 24, rw, 40, mix(C_PANEL, C_ACCENT, 45));
-        text(x + CARD_W - 30 - sw - 18 - rw, y + 34, it.author, 2, C_TEXT);
-    }
-    if (it.have) {  // ya descargado
-        int bx = x + CARD_W - 30 - sw - 30 - (it.author[0] ? text_w(it.author, 2) + 24 + 30 : 0) - 56;
-        fill(bx, y + 28, 48, 32, C_OK);
-        text(bx + 8, y + 35, "OK", 2, C_BG);
+    snprintf(vb, sizeof(vb), "%.8s", it.ver[0] ? it.ver : "?");
+    text(x + 44, y + 34, vb, 6, sel ? P_WHITE : rc);
+    int tx = x + 44 + (int)strlen(vb) * 48 + 50;
+    text(tx, y + 22, it.author[0] ? it.author : "Minecraft", 4, P_WHITE, 28);
+    char sub[96], idb[16];
+    snprintf(idb, sizeof(idb), "%.9s", it.id);
+    snprintf(sub, sizeof(sub), "%s  |  %s", idb, it.file);
+    text(tx, y + 80, sub, 2, P_DIM, 64);
+    char sz[24];
+    fmt_size(it.size, sz, sizeof(sz));
+    text(x + CARD_W - 36 - text_w(sz, 4), y + 22, sz, 4, sel ? P_WHITE : P_DIM);
+    if (it.have) {
+        fill(x + CARD_W - 36 - 150, y + 72, 150, 32, P_CYAN);
+        text(x + CARD_W - 36 - 150 + 14, y + 79, "BAJADO", 2, P_BG);
     }
 }
 
@@ -749,53 +767,78 @@ static void draw_detail() {
     draw_footer(g_det.flag == 2 ? "X: actualizar | Tri: bajar e instalar | Cuad: favorito | Arr/Abj: leer | R2: instalar | Circ: volver" : "X: descargar | Tri: bajar e instalar | Cuad: favorito | Arr/Abj: leer | R2: instalar | Circ: volver");
 }
 
-static void draw_list() {
-    draw_header("McPatch - Parches");
+static void draw_pill(int *x, int y, const char *key, const char *lab) {
+    int kw = text_w(key, 2) + 24, lw = text_w(lab, 2);
+    fill(*x, y, kw, 44, P_ORANGE);
+    text(*x + 12, y + 14, key, 2, P_BG);
+    text(*x + kw + 12, y + 14, lab, 2, P_WHITE);
+    *x += kw + 12 + lw + 36;
+}
 
-    char q[120];
-    if (A.catSel > 0 && A.catSel < g_catN) snprintf(q, sizeof(q), "Busqueda: %s  |  %s", A.query[0] ? A.query : tr("(todo)"), g_cats[A.catSel].name);
-    else snprintf(q, sizeof(q), "Busqueda: %s", A.query[0] ? A.query : tr("(todo)"));
-    if (A.mode == M_GITHUB && (g_fType || g_fVer[0] || g_fSet || g_fSort)) {
-        size_t l = strlen(q);
-        snprintf(q + l, sizeof(q) - l, "  |  %s%s%s%s", g_fType ? tr(TYPE_LABEL[g_fType]) : "", g_fType && g_fVer[0] ? " " : "",
-                 g_fVer[0] ? "MC " : "", g_fVer);
-        if (g_fSet) { l = strlen(q); snprintf(q + l, sizeof(q) - l, "%s%s", (g_fType || g_fVer[0]) ? " " : "", tr(g_fSet == 1 ? "Favoritos" : g_fSet == 2 ? "Descargados" : g_fSet == 3 ? "Novedades" : "Populares")); }
-        if (g_fSort) { l = strlen(q); snprintf(q + l, sizeof(q) - l, "  |  %s", tr(GSORT_LABEL[g_fSort])); }
+static void draw_list() {
+    fill(0, 0, SCREEN_W, SCREEN_H, P_BG);
+    // barra lateral
+    fill(0, 0, 440, SCREEN_H, P_SIDE);
+    fill(440, 0, 4, SCREEN_H, P_ORANGE);
+    text(40, 44, "McPatch", 6, P_WHITE);
+    fill(40, 112, 200, 8, P_ORANGE);
+    fill(240, 112, 80, 8, P_PINK);
+    fill(320, 112, 60, 8, P_CYAN);
+    text(40, 142, "Parches de Minecraft PS4", 2, P_DIM);
+    text(40, 214, "REGION", 2, P_DIM);
+    for (int r = 0; r < 4; r++) {
+        int ty = 252 + r * 104;
+        bool on = r == g_reg;
+        if (on) fill(24, ty, 392, 88, P_ROWSEL);
+        fill(24, ty, 10, 88, on ? (r ? reg_color(REG_Q[r]) : P_WHITE) : P_ROW);
+        text(56, ty + 14, REG_LABEL[r], 3, on ? P_WHITE : P_DIM);
+        char c[24];
+        snprintf(c, sizeof(c), "%d parches", reg_count(r));
+        text(56, ty + 54, c, 2, on ? P_WHITE : P_DIM);
     }
-    text(40, 108, q, 2, C_TEXT, 62);
-    char cnt[96];
-    if (A.mode == M_LAN) snprintf(cnt, sizeof(cnt), "Orden: %s   Pagina %d/%d", SORT_LABEL[A.sort], A.page, A.pages);
-    else snprintf(cnt, sizeof(cnt), "%d parches", A.n);
-    text(SCREEN_W - 40 - text_w(cnt, 2), 108, cnt, 2, C_DIM);
+    char vs[64];
+    snprintf(vs, sizeof(vs), "v%s", APP_VERSION);
+    text(40, SCREEN_H - 250, vs, 3, P_WHITE);
+    text(40, SCREEN_H - 214, g_updHint[0] ? g_updHint : (A.mode == M_GITHUB ? "Fuente: GitHub" : "Fuente: PC"), 2, g_updHint[0] ? P_ORANGE : P_DIM, 24);
+
+    // zona derecha
+    text(GRID_X0, 78, "Versiones disponibles", 3, P_WHITE);
+    char cnt[48];
+    snprintf(cnt, sizeof(cnt), "%d", A.n);
+    text(SCREEN_W - 60 - text_w(cnt, 3), 78, cnt, 3, P_ORANGE);
+    text(GRID_X0, 114, A.status, 2, A.statusCol, 100);
 
     if (A.n == 0 && !A.busy) {
-        if (A.mode == M_GITHUB && A.catLoaded && A.catN == 0)
-            text(60, LIST_Y + 20, "No hay parches todavia: ejecuta Actualizar parches en GitHub Actions.", 2, C_DIM);
-        else
-            text(60, LIST_Y + 20, "Sin resultados. Cuadrado: buscar | Triangulo: ajustes", 2, C_DIM);
+        text(GRID_X0 + 20, GRID_Y + 40, A.catLoaded && A.catN == 0 ? "No hay parches todavia." : "Sin resultados en esta region.", 3, P_WHITE);
+        if (A.catLoaded && A.catN == 0) text(GRID_X0 + 20, GRID_Y + 90, "Ejecuta Actualizar parches en GitHub Actions y pulsa Options.", 2, P_DIM);
     }
     if (A.n > 0) {
         int rows = (A.n + GRID_COLS - 1) / GRID_COLS;
         for (int r = 0; r < GRID_ROWS; r++) {
-            for (int col = 0; col < GRID_COLS; col++) {
-                int idx = (A.top + r) * GRID_COLS + col;
-                if (idx >= A.n) break;
-                draw_card(idx, GRID_X0 + col * (CARD_W + CARD_GAP), GRID_Y + r * (CARD_H + CARD_GAP), idx == A.sel);
-            }
+            int idx = (A.top + r) * GRID_COLS;
+            if (idx >= A.n) break;
+            draw_card(idx, GRID_X0, GRID_Y + r * (CARD_H + CARD_GAP), idx == A.sel);
         }
         if (rows > GRID_ROWS) {  // barra de scroll
-            int h = GRID_ROWS * (CARD_H + CARD_GAP);
+            int h = GRID_ROWS * (CARD_H + CARD_GAP) - CARD_GAP;
             int bh = h * GRID_ROWS / rows;
-            if (bh < 30) bh = 30;
+            if (bh < 40) bh = 40;
             int by = GRID_Y + (h - bh) * A.top / (rows - GRID_ROWS);
-            fill(SCREEN_W - 16, GRID_Y, 8, h, C_PANEL);
-            fill(SCREEN_W - 16, by, 8, bh, C_ACCENT);
+            fill(SCREEN_W - 34, GRID_Y, 8, h, P_ROW);
+            fill(SCREEN_W - 34, by, 8, bh, P_ORANGE);
         }
     }
-
     draw_busy();
-    if (A.mode == M_GITHUB) draw_footer("X: descargar | Circ: region | Cuad: buscar | Opt: recargar | L3: buscar update de la app | Tri: ajustes");
-    else draw_footer("X: detalle | Cuad: buscar | Circ: orden | L1/R1: pag. | Opt: recargar | L2: updates | R2: instalar | Tri: ajustes");
+    // barra de botones
+    fill(444, SCREEN_H - 96, SCREEN_W - 444, 96, P_SIDE);
+    fill(444, SCREEN_H - 96, SCREEN_W - 444, 4, P_PINK);
+    int x = GRID_X0, y = SCREEN_H - 66;
+    draw_pill(&x, y, "X", "Descargar");
+    draw_pill(&x, y, "< >", "Region");
+    draw_pill(&x, y, "Cuad", "Buscar");
+    draw_pill(&x, y, "Opt", "Recargar");
+    draw_pill(&x, y, "L3", "Update app");
+    draw_pill(&x, y, "Tri", "Ajustes");
 }
 
 static void draw_keyboard() {

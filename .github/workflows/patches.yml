@@ -23,11 +23,12 @@ jobs:
       - name: Generar catalog.json desde Sony
         run: python3 update_patches.py
 
-      - name: Subir catalog.json si cambio
+      - name: Subir catalog.json y registro si cambiaron
+        if: always()
         run: |
           git config user.name "McPatch catalogo"
           git config user.email "actions@users.noreply.github.com"
-          git add catalog.json
+          git add catalog.json patches_debug.txt
           git diff --cached --quiet && { echo "Sin cambios en el catalogo."; exit 0; }
           git commit -m "Actualizar catalogo de parches (automatico)"
           git pull --rebase origin main || true
