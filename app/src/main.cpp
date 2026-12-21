@@ -310,7 +310,8 @@ static void fmt_size(long b, char *out, size_t cap) {
     if (b <= 0) snprintf(out, cap, "?");
     else if (b < 1024) snprintf(out, cap, "%ld B", b);
     else if (b < 1024 * 1024) snprintf(out, cap, "%.1f KB", b / 1024.0);
-    else snprintf(out, cap, "%.1f MB", b / 1048576.0);
+    else if (b < 1024L * 1024 * 1024) snprintf(out, cap, "%.1f MB", b / 1048576.0);
+    else snprintf(out, cap, "%.2f GB", b / 1073741824.0);
 }
 
 // ---------- configuración ----------
@@ -806,7 +807,7 @@ static void draw_list() {
     char cnt[48];
     snprintf(cnt, sizeof(cnt), "%d", A.n);
     text(SCREEN_W - 60 - text_w(cnt, 3), 78, cnt, 3, P_ORANGE);
-    text(GRID_X0, 114, A.status, 2, A.statusCol, 100);
+    text(GRID_X0, 120, A.status, 2, A.statusCol, 100);
 
     if (A.n == 0 && !A.busy) {
         text(GRID_X0 + 20, GRID_Y + 40, A.catLoaded && A.catN == 0 ? "No hay parches todavia." : "Sin resultados en esta region.", 3, P_WHITE);

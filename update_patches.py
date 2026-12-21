@@ -135,9 +135,6 @@ def parse(xml_bytes, title_id, region):
             log("  %s %s: no se encontro el PKG completo" % (title_id, ver))
             continue
         extra = ""
-        if sysver.isdigit():
-            n = int(sysver)
-            extra = ", firmware minimo %d.%02d" % ((n >> 24) & 0xFF, (n >> 16) & 0xFF)
         out.append({
             "id": "%s-%s" % (title_id, ver),
             "name": "Minecraft PS4 %s (%s)" % (short_ver(ver), region),
@@ -160,7 +157,7 @@ def good(e):
 def save_debug():
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "patches_debug.txt")
     with open(path, "w", encoding="utf-8") as f:
-        f.write("Ultima ejecucion: %s UTC\n" % datetime.datetime.utcnow().isoformat(timespec="seconds"))
+        f.write("Ultima ejecucion: %s UTC\n" % datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"))
         f.write("\n".join(DEBUG) + "\n")
 
 
@@ -202,8 +199,9 @@ def main():
             got += 1
 
     save_debug()
-    catalog = sorted(by_url.values(), key=lambda e: (e.get("title_id", ""), e.get("ver", "")))
-    catalog.sort(key=lambda e: e.get("upd", ""), reverse=True)
+    order = list(TITLES)  # America, Europa/Asia, Japon; dentro de cada region, la version mas nueva primero
+    catalog = sorted(by_url.values(), key=lambda e: [float(x) if x.replace(".", "", 1).isdigit() else 0.0 for x in [e.get("ver", "0")]][0], reverse=True)
+    catalog.sort(key=lambda e: order.index(e["title_id"]) if e.get("title_id") in order else 99)
     with open(CATALOG, "w", encoding="utf-8") as f:
         json.dump(catalog, f, ensure_ascii=False, indent=1)
         f.write("\n")
