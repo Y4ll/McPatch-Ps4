@@ -650,58 +650,64 @@ static void draw_heart(int x, int y, int sc, uint32_t c) {
             if (H[r] & (0x80 >> b)) fill(x + b * sc, y + r * sc, sc, sc, c);
 }
 
-// ---- Diseno propio de McPatch (paleta fija, no depende del tema de McStore) ----
-#define P_BG RGB(12, 10, 22)
-#define P_SIDE RGB(22, 18, 40)
-#define P_ROW RGB(31, 26, 56)
-#define P_ROWSEL RGB(58, 40, 92)
-#define P_ORANGE RGB(255, 138, 36)
-#define P_PINK RGB(255, 86, 140)
-#define P_CYAN RGB(64, 214, 232)
-#define P_WHITE RGB(240, 238, 250)
-#define P_DIM RGB(150, 142, 182)
+// ---- Diseno propio de McPatch: minimalista, blanco con azul cielo (paleta fija, no usa los temas) ----
+#define P_BG RGB(255, 255, 255)
+#define P_LINE RGB(228, 233, 240)
+#define P_BLUE RGB(104, 178, 240)
+#define P_BLUE_L RGB(222, 238, 252)
+#define P_BLUE_B RGB(196, 222, 246)
+#define P_TEXT RGB(48, 54, 66)
+#define P_DIM RGB(146, 154, 168)
 
 static int g_reg = 0;  // 0 = todas, 1 = America, 2 = Europa/Asia, 3 = Japon
 static const char *REG_Q[4] = {"", "America", "Europa", "Japon"};
 static const char *REG_LABEL[4] = {"Todas", "America", "Europa/Asia", "Japon"};
-static uint32_t reg_color(const char *region) {
-    if (strstr(region, "America")) return P_ORANGE;
-    if (strstr(region, "Europa")) return P_PINK;
-    if (strstr(region, "Japon")) return P_CYAN;
-    return P_DIM;
-}
 static int reg_count(int r) {
     int n = 0;
     for (int i = 0; A.cat && i < A.catN; i++) if (!r || strstr(A.cat[i].name, REG_Q[r])) n++;
     return n;
 }
 
-// Una fila de parche: franja de color de la region, version grande, nombre y datos a la derecha.
+// Rectangulo con esquinas redondeadas (relleno).
+static void rrect(int x, int y, int w, int h, int r, uint32_t c) {
+    if (r * 2 > h) r = h / 2;
+    for (int dy = 0; dy < h; dy++) {
+        int inset = 0;
+        if (dy < r) { int d = r - dy; inset = r - isqrt_i(r * r - d * d + 1); }
+        else if (dy >= h - r) { int d = dy - (h - r - 1); inset = r - isqrt_i(r * r - d * d + 1); }
+        fill(x + inset, y + dy, w - inset * 2, 1, c);
+    }
+}
+// Rectangulo redondeado con borde de grosor t.
+static void rframe(int x, int y, int w, int h, int r, int t, uint32_t border, uint32_t inner) {
+    rrect(x, y, w, h, r, border);
+    rrect(x + t, y + t, w - t * 2, h - t * 2, r > t ? r - t : 1, inner);
+}
+
+// Una fila de parche: version grande | region, ID y archivo | tamano.
 static void draw_card(int idx, int x, int y, bool sel) {
     const Item &it = A.items[idx];
-    uint32_t rc = reg_color(it.author);
-    if (sel) {
-        fill(x - 4, y - 4, CARD_W + 8, CARD_H + 8, rc);
-        fill(x, y, CARD_W, CARD_H, P_ROWSEL);
-    } else {
-        fill(x, y, CARD_W, CARD_H, P_ROW);
-    }
-    fill(x, y, 14, CARD_H, rc);
+    if (sel) rframe(x, y, CARD_W, CARD_H, 22, 5, P_BLUE, P_BG);
+    else rframe(x, y, CARD_W, CARD_H, 22, 2, P_BLUE_B, P_BG);
     char vb[16];
     snprintf(vb, sizeof(vb), "%.8s", it.ver[0] ? it.ver : "?");
-    text(x + 44, y + 34, vb, 6, sel ? P_WHITE : rc);
-    int tx = x + 44 + (int)strlen(vb) * 48 + 50;
-    text(tx, y + 22, it.author[0] ? it.author : "Minecraft", 4, P_WHITE, 28);
-    char sub[96], idb[16];
+    text(x + 40, y + 17, vb, 5, P_TEXT);
+    int dx = x + 40 + (int)strlen(vb) * 40 + 34;
+    fill(dx, y + 26, 3, CARD_H - 52, P_BLUE_B);
+    int tx = dx + 36;
+    char l1[96], idb[16];
     snprintf(idb, sizeof(idb), "%.9s", it.id);
-    snprintf(sub, sizeof(sub), "%s  |  %s", idb, it.file);
-    text(tx, y + 80, sub, 2, P_DIM, 64);
+    snprintf(l1, sizeof(l1), "%s   |   %s", it.author[0] ? it.author : "Minecraft", idb);
+    text(tx, y + 12, l1, 3, P_TEXT, 50);
+    text(tx, y + 64, it.file, 2, P_DIM, 70);
     char sz[24];
     fmt_size(it.size, sz, sizeof(sz));
-    text(x + CARD_W - 36 - text_w(sz, 4), y + 22, sz, 4, sel ? P_WHITE : P_DIM);
+    int sx = x + CARD_W - 40 - text_w(sz, 3);
+    text(sx, y + 34, sz, 3, P_TEXT);
     if (it.have) {
-        fill(x + CARD_W - 36 - 150, y + 72, 150, 32, P_CYAN);
-        text(x + CARD_W - 36 - 150 + 14, y + 79, "BAJADO", 2, P_BG);
+        int bw = text_w("BAJADO", 2) + 28;
+        rrect(sx - 28 - bw, y + 40, bw, 40, 20, P_BLUE);
+        text(sx - 28 - bw + 14, y + 47, "BAJADO", 2, P_BG);
     }
 }
 
@@ -768,49 +774,41 @@ static void draw_detail() {
     draw_footer(g_det.flag == 2 ? "X: actualizar | Tri: bajar e instalar | Cuad: favorito | Arr/Abj: leer | R2: instalar | Circ: volver" : "X: descargar | Tri: bajar e instalar | Cuad: favorito | Arr/Abj: leer | R2: instalar | Circ: volver");
 }
 
-static void draw_pill(int *x, int y, const char *key, const char *lab) {
-    int kw = text_w(key, 2) + 24, lw = text_w(lab, 2);
-    fill(*x, y, kw, 44, P_ORANGE);
-    text(*x + 12, y + 14, key, 2, P_BG);
-    text(*x + kw + 12, y + 14, lab, 2, P_WHITE);
-    *x += kw + 12 + lw + 36;
+static void draw_pill(int x, int y, int w, const char *lab) {
+    rrect(x, y, w, 48, 24, P_BLUE);
+    text(x + (w - text_w(lab, 2)) / 2, y + 7, lab, 2, P_BG);
 }
 
 static void draw_list() {
     fill(0, 0, SCREEN_W, SCREEN_H, P_BG);
     // barra lateral
-    fill(0, 0, 440, SCREEN_H, P_SIDE);
-    fill(440, 0, 4, SCREEN_H, P_ORANGE);
-    text(40, 44, "McPatch", 6, P_WHITE);
-    fill(40, 112, 200, 8, P_ORANGE);
-    fill(240, 112, 80, 8, P_PINK);
-    fill(320, 112, 60, 8, P_CYAN);
-    text(40, 142, "Parches de Minecraft PS4", 2, P_DIM);
-    text(40, 214, "REGION", 2, P_DIM);
+    fill(440, 0, 2, SCREEN_H, P_LINE);
+    text(40, 30, "McPatch", 6, P_BLUE);
+    text(40, 120, "Parches de Minecraft PS4", 2, P_DIM);
     for (int r = 0; r < 4; r++) {
-        int ty = 252 + r * 104;
+        int ty = 190 + r * 92;
         bool on = r == g_reg;
-        if (on) fill(24, ty, 392, 88, P_ROWSEL);
-        fill(24, ty, 10, 88, on ? (r ? reg_color(REG_Q[r]) : P_WHITE) : P_ROW);
-        text(56, ty + 14, REG_LABEL[r], 3, on ? P_WHITE : P_DIM);
+        if (on) { rrect(28, ty, 384, 76, 16, P_BLUE_L); rrect(28, ty + 14, 8, 48, 4, P_BLUE); }
+        else rframe(28, ty, 384, 76, 16, 2, P_LINE, P_BG);
+        text(56, ty + 2, REG_LABEL[r], 3, P_TEXT);
         char c[24];
-        snprintf(c, sizeof(c), "%d parches", reg_count(r));
-        text(56, ty + 54, c, 2, on ? P_WHITE : P_DIM);
+        snprintf(c, sizeof(c), "%d parche%s", reg_count(r), reg_count(r) == 1 ? "" : "s");
+        text(56, ty + 38, c, 2, P_DIM);
     }
     char vs[64];
     snprintf(vs, sizeof(vs), "v%s", APP_VERSION);
-    text(40, SCREEN_H - 250, vs, 3, P_WHITE);
-    text(40, SCREEN_H - 214, g_updHint[0] ? g_updHint : (A.mode == M_GITHUB ? "Fuente: GitHub" : "Fuente: PC"), 2, g_updHint[0] ? P_ORANGE : P_DIM, 24);
+    text(40, SCREEN_H - 250, vs, 3, P_TEXT);
+    text(40, SCREEN_H - 214, g_updHint[0] ? g_updHint : (A.mode == M_GITHUB ? "Fuente: GitHub" : "Fuente: PC"), 2, g_updHint[0] ? P_BLUE : P_DIM, 24);
 
     // zona derecha
-    text(GRID_X0, 78, "Versiones disponibles", 3, P_WHITE);
+    text(GRID_X0, 62, "Versiones disponibles", 3, P_TEXT);
     char cnt[48];
     snprintf(cnt, sizeof(cnt), "%d", A.n);
-    text(SCREEN_W - 60 - text_w(cnt, 3), 78, cnt, 3, P_ORANGE);
-    text(GRID_X0, 120, A.status, 2, A.statusCol, 100);
+    text(SCREEN_W - 60 - text_w(cnt, 3), 62, cnt, 3, P_DIM);
+    text(GRID_X0, 100, A.status, 2, P_DIM, 100);
 
     if (A.n == 0 && !A.busy) {
-        text(GRID_X0 + 20, GRID_Y + 40, A.catLoaded && A.catN == 0 ? "No hay parches todavia." : "Sin resultados en esta region.", 3, P_WHITE);
+        text(GRID_X0 + 20, GRID_Y + 40, A.catLoaded && A.catN == 0 ? "No hay parches todavia." : "Sin resultados en esta region.", 3, P_TEXT);
         if (A.catLoaded && A.catN == 0) text(GRID_X0 + 20, GRID_Y + 90, "Ejecuta Actualizar parches en GitHub Actions y pulsa Options.", 2, P_DIM);
     }
     if (A.n > 0) {
@@ -825,21 +823,16 @@ static void draw_list() {
             int bh = h * GRID_ROWS / rows;
             if (bh < 40) bh = 40;
             int by = GRID_Y + (h - bh) * A.top / (rows - GRID_ROWS);
-            fill(SCREEN_W - 34, GRID_Y, 8, h, P_ROW);
-            fill(SCREEN_W - 34, by, 8, bh, P_ORANGE);
+            rrect(SCREEN_W - 34, GRID_Y, 8, h, 4, P_LINE);
+            rrect(SCREEN_W - 34, by, 8, bh, 4, P_BLUE);
         }
     }
     draw_busy();
     // barra de botones
-    fill(444, SCREEN_H - 96, SCREEN_W - 444, 96, P_SIDE);
-    fill(444, SCREEN_H - 96, SCREEN_W - 444, 4, P_PINK);
-    int x = GRID_X0, y = SCREEN_H - 66;
-    draw_pill(&x, y, "X", "Descargar");
-    draw_pill(&x, y, "< >", "Region");
-    draw_pill(&x, y, "Cuad", "Buscar");
-    draw_pill(&x, y, "Opt", "Recargar");
-    draw_pill(&x, y, "L3", "Update app");
-    draw_pill(&x, y, "Tri", "Ajustes");
+    fill(442, SCREEN_H - 96, SCREEN_W - 442, 2, P_LINE);
+    static const char *HINT[6] = {"X Descargar", "< > Region", "Cuad Buscar", "Opt Recargar", "L3 Update", "Tri Ajustes"};
+    int gap = 16, x0 = GRID_X0, total = SCREEN_W - 40 - x0, w = (total - gap * 5) / 6;
+    for (int i = 0; i < 6; i++) draw_pill(x0 + i * (w + gap), SCREEN_H - 68, w, HINT[i]);
 }
 
 static void draw_keyboard() {
