@@ -1,4 +1,4 @@
-Ultima ejecucion: 2026-12-21T03:03:44 UTC
+Ultima ejecucion: 2026-12-21T03:05:40+00:00 UTC
 Pidiendo http://gs-sec.ww.np.dl.playstation.net/plo/np/CUSA00744/a88dc52b92cca75df0b1af9be288af3d458ad1dca5c53a6da03f1c9b40df08e3/CUSA00744-ver.xml
   GET http://gs-sec.ww.np.dl.playstation.net/plo/np/CUSA00744/a88dc52b92cca75df0b1af9be288af3d458ad1dca5c53a6da03f1c9b40df08e3/CUSA00744-ver.xml -> 1034 bytes
   XML completo: <?xml version='1.0' encoding='UTF-8'?>
