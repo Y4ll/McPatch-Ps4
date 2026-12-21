@@ -2,14 +2,17 @@
 """McPatch: genera catalog.json con los parches de Minecraft PS4 que publica Sony.
 
 Para cada Title ID pide la lista de actualizaciones (la misma que usa orbispatches.com):
-  https://gs-sec.ww.np.dl.playstation.net/plo/np/<ID>/<hash>/<ID>-ver.xml
+  http://gs-sec.ww.np.dl.playstation.net/plo/np/<ID>/<hash>/<ID>-ver.xml
   hash = HMAC-SHA256(clave, "np_" + ID) en hexadecimal.
+Cada <package> trae version, size y manifest_url (un .json). El PKG completo esta en la misma
+carpeta con el mismo nombre y extension .pkg; se comprueba con una peticion HEAD.
 Los PKG se descargan directamente de los servidores de Sony; aqui solo se guardan los enlaces.
 
 Uso:
   python3 update_patches.py                       # pide a Sony y actualiza catalog.json
   python3 update_patches.py --xml CUSA00744=a.xml # prueba sin red con un XML guardado
-Las entradas que ya estaban en catalog.json se conservan (asi se acumula el historial de versiones).
+Las entradas buenas que ya estaban en catalog.json se conservan (historial de versiones).
+Todo lo que contesta Sony se guarda en patches_debug.txt.
 """
 import argparse
 import datetime
@@ -19,12 +22,13 @@ import json
 import os
 import re
 import sys
+import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 
 # Clave publica de la comunidad para la lista de actualizaciones de PS4.
 KEY = "AD62E37F905E06BC19593142281C112CEC0E7EC3E97EFDCAEFCDBAAFA6378D84"
-HOST = "https://gs-sec.ww.np.dl.playstation.net/plo/np"
+HOST = "http://gs-sec.ww.np.dl.playstation.net/plo/np"  # el https de Sony trae un certificado propio que Python rechaza
 
 # Todas las versiones de Minecraft PS4 Edition (regiones).
 TITLES = {
@@ -34,14 +38,8 @@ TITLES = {
 }
 
 CATALOG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "catalog.json")
-
-
-def ver_url(title_id):
-    h = hmac.new(bytes.fromhex(KEY), ("np_" + title_id).encode(), hashlib.sha256).hexdigest()
-    return "%s/%s/%s/%s-ver.xml" % (HOST, title_id, h, title_id)
-
-
-DEBUG = []  # se guarda en patches_debug.txt para poder ver que contesto Sony
+UA = {"User-Agent": "libhttp/9.00 (PlayStation 4)"}
+DEBUG = []
 
 
 def log(msg):
@@ -49,50 +47,102 @@ def log(msg):
     DEBUG.append(msg)
 
 
+def ver_url(title_id):
+    h = hmac.new(bytes.fromhex(KEY), ("np_" + title_id).encode(), hashlib.sha256).hexdigest()
+    return "%s/%s/%s/%s-ver.xml" % (HOST, title_id, h, title_id)
+
+
 def fetch(url):
-    """Prueba https y luego http. Devuelve los bytes de la respuesta o lanza el ultimo error."""
-    last = None
-    for u in (url, url.replace("https://", "http://", 1)):
-        req = urllib.request.Request(u, headers={"User-Agent": "libhttp/9.00 (PlayStation 4)"})
-        try:
-            with urllib.request.urlopen(req, timeout=30) as r:
-                data = r.read()
-                log("  %s -> HTTP %s, %d bytes" % (u, r.status, len(data)))
-                log("  inicio: %r" % data[:600])
-                return data
-        except Exception as e:
-            log("  %s -> %s" % (u, e))
-            last = e
-    raise last
+    req = urllib.request.Request(url, headers=UA)
+    with urllib.request.urlopen(req, timeout=30) as r:
+        data = r.read()
+    log("  GET %s -> %d bytes" % (url, len(data)))
+    return data
+
+
+def head_size(url):
+    """Tamano en bytes si el archivo existe (HEAD). 0 = existe sin tamano. None = no existe. -1 = no se pudo comprobar."""
+    req = urllib.request.Request(url, headers=UA, method="HEAD")
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            n = int(r.headers.get("Content-Length", "0") or 0)
+            log("  HEAD %s -> %s, Content-Length %d" % (url, r.status, n))
+            return n
+    except urllib.error.HTTPError as e:
+        log("  HEAD %s -> HTTP %s" % (url, e.code))
+        return None
+    except Exception as e:
+        log("  HEAD %s -> %s" % (url, e))
+        return -1
 
 
 def short_ver(v):
-    """'01.69' -> '1.69' (la app lo usa para agrupar por version)."""
+    """'03.54' -> '3.54' (la app lo muestra grande)."""
     m = re.match(r"0*(\d+)\.(\d+)", v or "")
     return "%d.%02d" % (int(m.group(1)), int(m.group(2))) if m else (v or "")
 
 
+def pkg_candidates(pkg):
+    """URLs posibles del PKG completo de un <package>."""
+    out = []
+    u = pkg.attrib.get("url", "")
+    if u:
+        out.append(u)
+    mu = pkg.attrib.get("manifest_url", "")
+    if mu.endswith(".json"):
+        out.append(mu[:-5] + ".pkg")
+    return out
+
+
+def manifest_pieces(pkg):
+    """Si el .pkg directo no existe, mira el manifest (.json) y devuelve la URL de la unica pieza (si hay una sola)."""
+    mu = pkg.attrib.get("manifest_url", "")
+    if not mu:
+        return []
+    try:
+        m = json.loads(fetch(mu).decode("utf-8", "replace"))
+    except Exception as e:
+        log("  manifest %s -> %s" % (mu, e))
+        return []
+    log("  manifest: %s" % json.dumps(m)[:1500])
+    pieces = m.get("pieces") or []
+    return [p["url"] for p in pieces if p.get("url")] if len(pieces) == 1 else []
+
+
 def parse(xml_bytes, title_id, region):
-    """Devuelve las entradas de catalogo de un -ver.xml. Acepta cualquier elemento con atributos url y version."""
+    """Entradas de catalogo de un -ver.xml: solo los <package> (los delta_info_set son parches delta, no sirven)."""
     root = ET.fromstring(xml_bytes)
     out = []
-    for el in root.iter():
-        url = el.attrib.get("url", "")
-        if not url or ".pkg" not in url.lower():
+    for pkg in root.iter():
+        if pkg.tag not in ("package", "hybrid_package"):
             continue
-        ver = el.attrib.get("version", "")
-        size = int(el.attrib.get("size", "0") or 0)
-        fname = url.split("?")[0].rsplit("/", 1)[-1]
-        sysver = el.attrib.get("system_ver", "")
+        ver = pkg.attrib.get("version", "")
+        size = int(pkg.attrib.get("size", "0") or 0)
+        ptype = pkg.attrib.get("type", "")
+        sysver = pkg.attrib.get("system_ver", "")
+        url = ""
+        for cand in pkg_candidates(pkg) + manifest_pieces(pkg):
+            n = head_size(cand)
+            if n is None:
+                continue
+            if size and n > 0 and n != size:
+                log("  (tamano distinto: HEAD %d, XML %d; se acepta igual)" % (n, size))
+            url = cand
+            if n > 0 and not size:
+                size = n
+            break
+        if not url:
+            log("  %s %s: no se encontro el PKG completo" % (title_id, ver))
+            continue
         extra = ""
         if sysver.isdigit():
             n = int(sysver)
-            extra = " - firmware minimo %d.%02d" % ((n >> 24) & 0xFF, (n >> 16) & 0xFF)
+            extra = ", firmware minimo %d.%02d" % ((n >> 24) & 0xFF, (n >> 16) & 0xFF)
         out.append({
-            "id": "%s-%s" % (title_id, ver or fname),
+            "id": "%s-%s" % (title_id, ver),
             "name": "Minecraft PS4 %s (%s)" % (short_ver(ver), region),
-            "summary": "Parche %s de Minecraft PS4 Edition, %s (%s)%s." % (ver, region, title_id, extra),
-            "file": fname,
+            "summary": "Parche %s %s de Minecraft PS4 Edition, %s (%s)%s." % (ver, ptype, region, title_id, extra),
+            "file": url.split("?")[0].rsplit("/", 1)[-1],
             "url": url,
             "size": size,
             "author": region,
@@ -102,10 +152,15 @@ def parse(xml_bytes, title_id, region):
     return out
 
 
+def good(e):
+    """Descarta entradas viejas mal generadas (delta, sin version o sin tamano)."""
+    return bool(e.get("ver")) and e.get("size", 0) > 0 and "-DP." not in e.get("url", "")
+
+
 def save_debug():
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "patches_debug.txt")
     with open(path, "w", encoding="utf-8") as f:
-        f.write("Ultima ejecucion: %s\n" % datetime.datetime.utcnow().isoformat(timespec="seconds"))
+        f.write("Ultima ejecucion: %s UTC\n" % datetime.datetime.utcnow().isoformat(timespec="seconds"))
         f.write("\n".join(DEBUG) + "\n")
 
 
@@ -121,7 +176,7 @@ def main():
             old = []
     except (OSError, ValueError):
         old = []
-    by_url = {e.get("url"): e for e in old if e.get("url")}
+    by_url = {e["url"]: e for e in old if e.get("url") and good(e)}
 
     today = datetime.date.today().isoformat()
     got, failed = 0, []
@@ -133,6 +188,7 @@ def main():
                 url = ver_url(tid)
                 log("Pidiendo %s" % url)
                 data = fetch(url)
+            log("  XML completo: %s" % data.decode("utf-8", "replace")[:6000])
             entries = parse(data, tid, region)
         except Exception as e:  # sin respuesta, 404 (el juego no tiene parches), XML raro...
             log("AVISO %s (%s): %s" % (tid, region, e))
@@ -146,19 +202,15 @@ def main():
             got += 1
 
     save_debug()
-    if not got and failed:
-        print("ERROR: no se obtuvo ningun parche; catalog.json queda como estaba.", file=sys.stderr)
-        return 1
-
-    def key(e):
-        return (e.get("title_id", ""), e.get("ver", ""))
-
-    catalog = sorted(by_url.values(), key=key)
+    catalog = sorted(by_url.values(), key=lambda e: (e.get("title_id", ""), e.get("ver", "")))
     catalog.sort(key=lambda e: e.get("upd", ""), reverse=True)
     with open(CATALOG, "w", encoding="utf-8") as f:
         json.dump(catalog, f, ensure_ascii=False, indent=1)
         f.write("\n")
     print("catalog.json: %d entradas" % len(catalog))
+    if not got:
+        print("ERROR: no se obtuvo ningun parche nuevo (ver patches_debug.txt).", file=sys.stderr)
+        return 1
     return 0
 
 
