@@ -48,7 +48,21 @@ jobs:
           ls "$OO_PS4_TOOLCHAIN"
 
       - name: Compilar PKG
-        run: make -C "$APP_DIR" VERSION="$APP_VER"
+        run: |
+          set -o pipefail
+          make -C "$APP_DIR" VERSION="$APP_VER" 2>&1 | tee build_log.txt
+
+      - name: Guardar el log si falla la compilacion
+        if: failure() && github.ref == 'refs/heads/main'
+        run: |
+          tail -n 120 build_log.txt > build_log_tail.txt || true
+          git config user.name "McPatch build"
+          git config user.email "actions@users.noreply.github.com"
+          mv build_log_tail.txt build_log.txt
+          git add -f build_log.txt
+          git commit -m "Log de error de compilacion (automatico)" || exit 0
+          git pull --rebase origin main || true
+          git push origin HEAD:main
 
       - name: Subir PKG como artefacto
         uses: actions/upload-artifact@v4
