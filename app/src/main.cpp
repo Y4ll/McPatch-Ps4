@@ -1306,16 +1306,32 @@ static void job_main(Job *j) {
             if (plat_stat(part, &d, &sz) && !d) have = sz;
             if (have > 0 && j->expect > 0 && have >= j->expect) have = 0;
         }
-        FILE *fp = fopen(part, have > 0 ? "ab" : "wb");
-        if (!fp) {
-            snprintf(j->err, sizeof(j->err), "No se pudo crear %s", part);
-        } else {
+        FILE *fp = NULL;
+        int st = -1, stuck = 0;
+        long prevSz = have;
+        for (;;) {  // si el servidor corta la conexion a medias, se reanuda solo desde donde quedo
+            fp = fopen(part, have > 0 ? "ab" : "wb");
+            if (!fp) { snprintf(j->err, sizeof(j->err), "No se pudo crear %s", part); break; }
             g_plat_range_from = have;
-            int st = (j->mode == M_GITHUB)
-                         ? fetch(j->url, NULL, NULL, 0, fp, job_progress, j, j->err, sizeof(j->err))
-                         : http_get(j->srv, j->path, NULL, NULL, 0, fp, job_progress, j, j->err, sizeof(j->err));
+            st = (j->mode == M_GITHUB)
+                     ? fetch(j->url, NULL, NULL, 0, fp, job_progress, j, j->err, sizeof(j->err))
+                     : http_get(j->srv, j->path, NULL, NULL, 0, fp, job_progress, j, j->err, sizeof(j->err));
             g_plat_range_from = 0;
             fclose(fp);
+            fp = NULL;
+            if (!(j->isPkg && j->mode == M_GITHUB) || j->cancel.load() || j->expect <= 0) break;
+            bool d2 = false;
+            long sz2 = 0;
+            if (!plat_stat(part, &d2, &sz2) || d2) break;
+            if (st == 200 && sz2 >= j->expect) break;           // completo
+            if (st != 200 && st != -1) break;                    // error HTTP real (404, etc.)
+            if (sz2 > prevSz) stuck = 0; else if (++stuck >= 4) break;  // 4 intentos seguidos sin avanzar: se rinde
+            prevSz = sz2;
+            have = sz2;
+            snprintf(j->err, sizeof(j->err), "%s", "");
+            plat_sleep_ms(800);
+        }
+        if (!(j->err[0] && strstr(j->err, "No se pudo crear"))) {
             if (st != 200) {
                 // Corte de red o cancelado en un PKG: se deja el .part para reanudar. Cualquier otra cosa: se borra.
                 if (!(j->isPkg && st == -1)) remove(part);
