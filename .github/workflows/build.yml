@@ -9,6 +9,7 @@ on:
       - "McPatch.pkg"
       - "app_update.json"
       - "catalog.json"
+      - "manual_patches.json"
       - "update_patches.py"
       - "**.md"
       - ".github/workflows/patches.yml"
