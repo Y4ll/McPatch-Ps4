@@ -1,4 +1,4 @@
-Ultima ejecucion: 2026-12-21T23:59:57+00:00 UTC
+Ultima ejecucion: 2026-12-22T00:26:42+00:00 UTC
 Pidiendo http://gs-sec.ww.np.dl.playstation.net/plo/np/CUSA00744/a88dc52b92cca75df0b1af9be288af3d458ad1dca5c53a6da03f1c9b40df08e3/CUSA00744-ver.xml
   GET http://gs-sec.ww.np.dl.playstation.net/plo/np/CUSA00744/a88dc52b92cca75df0b1af9be288af3d458ad1dca5c53a6da03f1c9b40df08e3/CUSA00744-ver.xml -> 1034 bytes
   XML completo: <?xml version='1.0' encoding='UTF-8'?>
@@ -9,8 +9,6 @@ Pidiendo http://gs-sec.ww.np.dl.playstation.net/plo/np/CUSA00744/a88dc52b92cca75
   GET http://gs2.ww.prod.dl.playstation.net/gs2/ppkgo/prod/CUSA00744_00/348/f_2120d0b75b9218a131c0e4808fde63ff0c90673e436ff6d4182da11eb76a75f5/f/UP4433-CUSA00744_00-MINECRAFTPS40000-A0354-V0100.json -> 442 bytes
   hash del manifest: 0843a242828471327c938e634d0e52fab5d2f4f6 (1 pieza/s)
 CUSA00744 (America): 1 parche(s)
-  descargado 2589982720 bytes (esperado 2589982720)
-  CUSA00744 3.54: SHA-1 comprobado (0843a242828471327c938e634d0e52fab5d2f4f6)
 Pidiendo http://gs-sec.ww.np.dl.playstation.net/plo/np/CUSA00265/a5a9827b9e929548c081e2c42e87b307edf6bf18344332ea161b5faad1d9861f/CUSA00265-ver.xml
   GET http://gs-sec.ww.np.dl.playstation.net/plo/np/CUSA00265/a5a9827b9e929548c081e2c42e87b307edf6bf18344332ea161b5faad1d9861f/CUSA00265-ver.xml -> 1034 bytes
   XML completo: <?xml version='1.0' encoding='UTF-8'?>
@@ -21,8 +19,6 @@ Pidiendo http://gs-sec.ww.np.dl.playstation.net/plo/np/CUSA00265/a5a9827b9e92954
   GET http://gs2.ww.prod.dl.playstation.net/gs2/ppkgo/prod/CUSA00265_00/342/f_4562a0826cb0c061db1ce868216efebc28386d5730245c26e1bdb1ba9e53f2c3/f/EP4433-CUSA00265_00-MINECRAFTPS40000-A0354-V0100.json -> 442 bytes
   hash del manifest: 0913ae41d20c8c3be262d6feb43afd103423a8fc (1 pieza/s)
 CUSA00265 (Europa/Asia): 1 parche(s)
-  descargado 2589982720 bytes (esperado 2589982720)
-  CUSA00265 3.54: SHA-1 comprobado (0913ae41d20c8c3be262d6feb43afd103423a8fc)
 Pidiendo http://gs-sec.ww.np.dl.playstation.net/plo/np/CUSA00283/b391a3f755e1e4cad6a6b0561209f7da7d1c7f806d404460fc2e350b2cbff014/CUSA00283-ver.xml
   GET http://gs-sec.ww.np.dl.playstation.net/plo/np/CUSA00283/b391a3f755e1e4cad6a6b0561209f7da7d1c7f806d404460fc2e350b2cbff014/CUSA00283-ver.xml -> 1034 bytes
   XML completo: <?xml version='1.0' encoding='UTF-8'?>
@@ -33,5 +29,219 @@ Pidiendo http://gs-sec.ww.np.dl.playstation.net/plo/np/CUSA00283/b391a3f755e1e4c
   GET http://gs2.ww.prod.dl.playstation.net/gs2/ppkgo/prod/CUSA00283_00/340/f_c50ea23ed2b98d2d2f63e88650bc345bfcf8273bae0d754cf17bc965ba8de1bc/f/JP0127-CUSA00283_00-MINECRAFTPS40000-A0354-V0100.json -> 442 bytes
   hash del manifest: 20786779b65fd0ba56dd0b52d47370c80a4ca2ea (1 pieza/s)
 CUSA00283 (Japon): 1 parche(s)
-  descargado 2589982720 bytes (esperado 2589982720)
-  CUSA00283 3.54: SHA-1 comprobado (20786779b65fd0ba56dd0b52d47370c80a4ca2ea)
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/EP4433-CUSA00265_00-MINECRAFTPS40000-A0100-V0102.pkg -> 200, Content-Length 223739904
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/EP4433-CUSA00265_00-MINECRAFTPS40000-A0148-V0101.pkg -> 200, Content-Length 892534784
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/EP4433-CUSA00265_00-MINECRAFTPS40000-A0150-V0100.pkg -> 200, Content-Length 921960448
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/EP4433-CUSA00265_00-MINECRAFTPS40000-A0153-V0100.pkg -> 200, Content-Length 952434688
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/EP4433-CUSA00265_00-MINECRAFTPS40000-A0154-V0100.pkg -> 200, Content-Length 952500224
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/EP4433-CUSA00265_00-MINECRAFTPS40000-A0166-V0100.pkg -> 200, Content-Length 1046544384
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/EP4433-CUSA00265_00-MINECRAFTPS40000-A0167-V0100.pkg -> 200, Content-Length 1049165824
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/EP4433-CUSA00265_00-MINECRAFTPS40000-A0168-V0100.pkg -> 200, Content-Length 1051197440
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/EP4433-CUSA00265_00-MINECRAFTPS40000-A0170-V0100.pkg -> 200, Content-Length 1107230720
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/EP4433-CUSA00265_00-MINECRAFTPS40000-A0173-V0100.pkg -> 200, Content-Length 1107689472
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/EP4433-CUSA00265_00-MINECRAFTPS40000-A0174-V0100.pkg -> 200, Content-Length 1112408064
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/EP4433-CUSA00265_00-MINECRAFTPS40000-A0175-V0100.pkg -> 200, Content-Length 1112866816
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/EP4433-CUSA00265_00-MINECRAFTPS40000-A0176-V0100.pkg -> 200, Content-Length 1137704960
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/EP4433-CUSA00265_00-MINECRAFTPS40000-A0177-V0101.pkg -> 200, Content-Length 1137704960
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/EP4433-CUSA00265_00-MINECRAFTPS40000-A0178-V0100.pkg -> 200, Content-Length 1195245568
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/EP4433-CUSA00265_00-MINECRAFTPS40000-A0179-V0100.pkg -> 200, Content-Length 1195900928
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/EP4433-CUSA00265_00-MINECRAFTPS40000-A0181-V0100.pkg -> 200, Content-Length 1195900928
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/EP4433-CUSA00265_00-MINECRAFTPS40000-A0183-V0100.pkg -> 200, Content-Length 1257504768
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/EP4433-CUSA00265_00-MINECRAFTPS40000-A0184-V0100.pkg -> 200, Content-Length 1257504768
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/EP4433-CUSA00265_00-MINECRAFTPS40000-A0185-V0100.pkg -> 200, Content-Length 1257504768
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/EP4433-CUSA00265_00-MINECRAFTPS40000-A0188-V0100.pkg -> 200, Content-Length 1305477120
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/EP4433-CUSA00265_00-MINECRAFTPS40000-A0189-V0100.pkg -> 200, Content-Length 1305477120
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/EP4433-CUSA00265_00-MINECRAFTPS40000-A0190-V0100.pkg -> 200, Content-Length 1310523392
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/EP4433-CUSA00265_00-MINECRAFTPS40000-A0191-V0100.pkg -> 200, Content-Length 1319960576
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/EP4433-CUSA00265_00-MINECRAFTPS40000-A0192-V0100.pkg -> 200, Content-Length 1319960576
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/EP4433-CUSA00265_00-MINECRAFTPS40000-A0193-V0100.pkg -> 200, Content-Length 1382940672
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/EP4433-CUSA00265_00-MINECRAFTPS40000-A0194-V0100.pkg -> 200, Content-Length 1382809600
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/EP4433-CUSA00265_00-MINECRAFTPS40000-A0195-V0100.pkg -> 200, Content-Length 1381236736
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/EP4433-CUSA00265_00-MINECRAFTPS40000-A0199-V0100.pkg -> 200, Content-Length 1845886976
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/EP4433-CUSA00265_00-MINECRAFTPS40000-A0203-V0101.pkg -> 200, Content-Length 1846673408
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/EP4433-CUSA00265_00-MINECRAFTPS40000-A0206-V0100.pkg -> 200, Content-Length 1846870016
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/EP4433-CUSA00265_00-MINECRAFTPS40000-A0207-V0100.pkg -> 200, Content-Length 2014904320
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/EP4433-CUSA00265_00-MINECRAFTPS40000-A0213-V0101.pkg -> 200, Content-Length 1997275136
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/EP4433-CUSA00265_00-MINECRAFTPS40000-A0216-V0100.pkg -> 200, Content-Length 2001797120
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/EP4433-CUSA00265_00-MINECRAFTPS40000-A0223-V0100.pkg -> 200, Content-Length 2069561344
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/EP4433-CUSA00265_00-MINECRAFTPS40000-A0233-V0100.pkg -> 200, Content-Length 2113536000
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/EP4433-CUSA00265_00-MINECRAFTPS40000-A0234-V0100.pkg -> 200, Content-Length 2243821568
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/EP4433-CUSA00265_00-MINECRAFTPS40000-A0235-V0100.pkg -> 200, Content-Length 2243887104
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/EP4433-CUSA00265_00-MINECRAFTPS40000-A0241-V0100.pkg -> 200, Content-Length 2286616576
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/EP4433-CUSA00265_00-MINECRAFTPS40000-A0242-V0100.pkg -> 200, Content-Length 2361458688
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/EP4433-CUSA00265_00-MINECRAFTPS40000-A0265-V0100.pkg -> 200, Content-Length 2417557504
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/EP4433-CUSA00265_00-MINECRAFTPS40000-A0267-V0100.pkg -> 200, Content-Length 2484469760
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/EP4433-CUSA00265_00-MINECRAFTPS40000-A0278-V0100.pkg -> 200, Content-Length 2462253056
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/EP4433-CUSA00265_00-MINECRAFTPS40000-A0310-V0100.pkg -> 200, Content-Length 2360410112
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/EP4433-CUSA00265_00-MINECRAFTPS40000-A0326-V0100.pkg -> 200, Content-Length 2463170560
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/JP0127-CUSA00283_00-MINECRAFTPS40000-A0100-V0100.pkg -> 200, Content-Length 190119936
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/JP0127-CUSA00283_00-MINECRAFTPS40000-A0115-V0101.pkg -> 200, Content-Length 296747008
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/JP0127-CUSA00283_00-MINECRAFTPS40000-A0122-V0103.pkg -> 200, Content-Length 442630144
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/JP0127-CUSA00283_00-MINECRAFTPS40000-A0125-V0101.pkg -> 200, Content-Length 418119680
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/JP0127-CUSA00283_00-MINECRAFTPS40000-A0128-V0101.pkg -> 200, Content-Length 537788416
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/JP0127-CUSA00283_00-MINECRAFTPS40000-A0131-V0101.pkg -> 200, Content-Length 593100800
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/JP0127-CUSA00283_00-MINECRAFTPS40000-A0137-V0100.pkg -> 200, Content-Length 728170496
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/JP0127-CUSA00283_00-MINECRAFTPS40000-A0139-V0100.pkg -> 200, Content-Length 806158336
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/JP0127-CUSA00283_00-MINECRAFTPS40000-A0195-V0100.pkg -> 200, Content-Length 1382809600
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/OPOISSO893-EP4433-CUSA00265_00-MINECRAFTPS40000-A0262-V0100.pkg -> 200, Content-Length 2408710144
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/OPOISSO893-EP4433-CUSA00265_00-MINECRAFTPS40000-A0264-V0100.pkg -> 200, Content-Length 2418606080
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/OPOISSO893-EP4433-CUSA00265_00-MINECRAFTPS40000-A0266-V0100.pkg -> 200, Content-Length 2485452800
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/OPOISSO893-EP4433-CUSA00265_00-MINECRAFTPS40000-A0272-V0100.pkg -> 200, Content-Length 2454323200
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/OPOISSO893-EP4433-CUSA00265_00-MINECRAFTPS40000-A0292-V0100.pkg -> 200, Content-Length 2639200256
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/OPOISSO893-EP4433-CUSA00265_00-MINECRAFTPS40000-A0300-V0100.pkg -> 200, Content-Length 2361065472
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/OPOISSO893-EP4433-CUSA00265_00-MINECRAFTPS40000-A0305-V0100.pkg -> 200, Content-Length 2350252032
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/OPOISSO893-EP4433-CUSA00265_00-MINECRAFTPS40000-A0312-V0100.pkg -> 200, Content-Length 2399928320
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/OPOISSO893-EP4433-CUSA00265_00-MINECRAFTPS40000-A0327-V0100.pkg -> 200, Content-Length 2472214528
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/OPOISSO893-EP4433-CUSA00265_00-MINECRAFTPS40000-A0336-V0100.pkg -> 200, Content-Length 2496528384
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/UP4433-CUSA00744_00-MINECRAFTPS40000-A0100-V0100.pkg -> 200, Content-Length 186056704
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/UP4433-CUSA00744_00-MINECRAFTPS40000-A0116-V0100.pkg -> 200, Content-Length 292880384
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/UP4433-CUSA00744_00-MINECRAFTPS40000-A0125-V0101.pkg -> 200, Content-Length 414515200
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/UP4433-CUSA00744_00-MINECRAFTPS40000-A0131-V0101.pkg -> 200, Content-Length 589496320
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/UP4433-CUSA00744_00-MINECRAFTPS40000-A0155-V0100.pkg -> 200, Content-Length 959643648
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/UP4433-CUSA00744_00-MINECRAFTPS40000-A0167-V0100.pkg -> 200, Content-Length 1073938432
+  HEAD https://archive.org/download/minecraft-ps4-edition-patch-archive/UP4433-CUSA00744_00-MINECRAFTPS40000-A0195-V0100.pkg -> 200, Content-Length 1383792640
+archivo CUSA00265 1.00: ok (223739904 bytes)
+archivo CUSA00265 1.48: ok (892534784 bytes)
+archivo CUSA00265 1.50: ok (921960448 bytes)
+archivo CUSA00265 1.53: ok (952434688 bytes)
+archivo CUSA00265 1.54: ok (952500224 bytes)
+archivo CUSA00265 1.66: ok (1046544384 bytes)
+archivo CUSA00265 1.67: ok (1049165824 bytes)
+archivo CUSA00265 1.68: ok (1051197440 bytes)
+archivo CUSA00265 1.70: ok (1107230720 bytes)
+archivo CUSA00265 1.73: ok (1107689472 bytes)
+archivo CUSA00265 1.74: ok (1112408064 bytes)
+archivo CUSA00265 1.75: ok (1112866816 bytes)
+archivo CUSA00265 1.76: ok (1137704960 bytes)
+archivo CUSA00265 1.77: ok (1137704960 bytes)
+archivo CUSA00265 1.78: ok (1195245568 bytes)
+archivo CUSA00265 1.79: ok (1195900928 bytes)
+archivo CUSA00265 1.81: ok (1195900928 bytes)
+archivo CUSA00265 1.83: ok (1257504768 bytes)
+archivo CUSA00265 1.84: ok (1257504768 bytes)
+archivo CUSA00265 1.85: ok (1257504768 bytes)
+archivo CUSA00265 1.88: ok (1305477120 bytes)
+archivo CUSA00265 1.89: ok (1305477120 bytes)
+archivo CUSA00265 1.90: ok (1310523392 bytes)
+archivo CUSA00265 1.91: ok (1319960576 bytes)
+archivo CUSA00265 1.92: ok (1319960576 bytes)
+archivo CUSA00265 1.93: ok (1382940672 bytes)
+archivo CUSA00265 1.94: ok (1382809600 bytes)
+archivo CUSA00265 1.95: ok (1381236736 bytes)
+archivo CUSA00265 1.99: ok (1845886976 bytes)
+archivo CUSA00265 2.03: ok (1846673408 bytes)
+archivo CUSA00265 2.06: ok (1846870016 bytes)
+archivo CUSA00265 2.07: ok (2014904320 bytes)
+archivo CUSA00265 2.13: ok (1997275136 bytes)
+archivo CUSA00265 2.16: ok (2001797120 bytes)
+archivo CUSA00265 2.23: ok (2069561344 bytes)
+archivo CUSA00265 2.33: ok (2113536000 bytes)
+archivo CUSA00265 2.34: ok (2243821568 bytes)
+archivo CUSA00265 2.35: ok (2243887104 bytes)
+archivo CUSA00265 2.41: ok (2286616576 bytes)
+archivo CUSA00265 2.42: ok (2361458688 bytes)
+archivo CUSA00265 2.65: ok (2417557504 bytes)
+archivo CUSA00265 2.67: ok (2484469760 bytes)
+archivo CUSA00265 2.78: ok (2462253056 bytes)
+archivo CUSA00265 3.10: ok (2360410112 bytes)
+archivo CUSA00265 3.26: ok (2463170560 bytes)
+archivo CUSA00283 1.00: ok (190119936 bytes)
+archivo CUSA00283 1.15: ok (296747008 bytes)
+archivo CUSA00283 1.22: ok (442630144 bytes)
+archivo CUSA00283 1.25: ok (418119680 bytes)
+archivo CUSA00283 1.28: ok (537788416 bytes)
+archivo CUSA00283 1.31: ok (593100800 bytes)
+archivo CUSA00283 1.37: ok (728170496 bytes)
+archivo CUSA00283 1.39: ok (806158336 bytes)
+archivo CUSA00283 1.95: ok (1382809600 bytes)
+archivo CUSA00265 2.62: ok (2408710144 bytes)
+archivo CUSA00265 2.64: ok (2418606080 bytes)
+archivo CUSA00265 2.66: ok (2485452800 bytes)
+archivo CUSA00265 2.72: ok (2454323200 bytes)
+archivo CUSA00265 2.92: ok (2639200256 bytes)
+archivo CUSA00265 3.00: ok (2361065472 bytes)
+archivo CUSA00265 3.05: ok (2350252032 bytes)
+archivo CUSA00265 3.12: ok (2399928320 bytes)
+archivo CUSA00265 3.27: ok (2472214528 bytes)
+archivo CUSA00265 3.36: ok (2496528384 bytes)
+archivo CUSA00744 1.00: ok (186056704 bytes)
+archivo CUSA00744 1.16: ok (292880384 bytes)
+archivo CUSA00744 1.25: ok (414515200 bytes)
+archivo CUSA00744 1.31: ok (589496320 bytes)
+archivo CUSA00744 1.55: ok (959643648 bytes)
+archivo CUSA00744 1.67: ok (1073938432 bytes)
+archivo CUSA00744 1.95: ok (1383792640 bytes)
+  CUSA00744 3.54 requiere sistema PS4 14.04
+  CUSA00265 3.54 requiere sistema PS4 14.04
+  CUSA00283 3.54 requiere sistema PS4 14.04
+  CUSA00265 1.00 requiere sistema PS4 2.50
+  CUSA00265 1.48 requiere sistema PS4 3.00
+  CUSA00265 1.50 requiere sistema PS4 3.00
+  CUSA00265 1.53 requiere sistema PS4 3.00
+  CUSA00265 1.54 requiere sistema PS4 3.00
+  CUSA00265 1.66 requiere sistema PS4 4.70
+  CUSA00265 1.67 requiere sistema PS4 4.70
+  CUSA00265 1.68 requiere sistema PS4 5.50
+  CUSA00265 1.70 requiere sistema PS4 5.50
+  CUSA00265 1.73 requiere sistema PS4 5.50
+  CUSA00265 1.74 requiere sistema PS4 5.50
+  CUSA00265 1.75 requiere sistema PS4 5.50
+  CUSA00265 1.76 requiere sistema PS4 5.50
+  CUSA00265 1.77 requiere sistema PS4 5.50
+  CUSA00265 1.78 requiere sistema PS4 5.50
+  CUSA00265 1.79 requiere sistema PS4 5.50
+  CUSA00265 1.81 requiere sistema PS4 5.50
+  CUSA00265 1.83 requiere sistema PS4 6.00
+  CUSA00265 1.84 requiere sistema PS4 6.00
+  CUSA00265 1.85 requiere sistema PS4 6.00
+  CUSA00265 1.88 requiere sistema PS4 6.00
+  CUSA00265 1.89 requiere sistema PS4 6.00
+  CUSA00265 1.90 requiere sistema PS4 6.00
+  CUSA00265 1.91 requiere sistema PS4 6.00
+  CUSA00265 1.92 requiere sistema PS4 6.00
+  CUSA00265 1.93 requiere sistema PS4 6.00
+  CUSA00265 1.94 requiere sistema PS4 6.00
+  CUSA00265 1.95 requiere sistema PS4 6.00
+  CUSA00265 1.99 requiere sistema PS4 6.50
+  CUSA00265 2.03 requiere sistema PS4 6.50
+  CUSA00265 2.06 requiere sistema PS4 7.00
+  CUSA00265 2.07 requiere sistema PS4 7.00
+  CUSA00265 2.13 requiere sistema PS4 7.00
+  CUSA00265 2.16 requiere sistema PS4 5.05
+  CUSA00265 2.23 requiere sistema PS4 7.50
+  CUSA00265 2.33 requiere sistema PS4 8.00
+  CUSA00265 2.34 requiere sistema PS4 8.00
+  CUSA00265 2.35 requiere sistema PS4 8.00
+  CUSA00265 2.41 requiere sistema PS4 8.00
+  CUSA00265 2.42 requiere sistema PS4 8.00
+  CUSA00265 2.65 requiere sistema PS4 9.00
+  CUSA00265 2.67 requiere sistema PS4 9.00
+  CUSA00265 2.78 requiere sistema PS4 9.00
+  CUSA00265 3.10 requiere sistema PS4 9.00
+  CUSA00265 3.26 requiere sistema PS4 9.00
+  CUSA00283 1.00 requiere sistema PS4 2.50
+  CUSA00283 1.15 requiere sistema PS4 2.50
+  CUSA00283 1.22 requiere sistema PS4 2.50
+  CUSA00283 1.25 requiere sistema PS4 3.00
+  CUSA00283 1.28 requiere sistema PS4 3.00
+  CUSA00283 1.31 requiere sistema PS4 3.00
+  CUSA00283 1.37 requiere sistema PS4 3.00
+  CUSA00283 1.39 requiere sistema PS4 3.00
+  CUSA00283 1.95 requiere sistema PS4 6.00
+  CUSA00265 2.62 requiere sistema PS4 5.05
+  CUSA00265 2.64 requiere sistema PS4 5.05
+  CUSA00265 2.66 requiere sistema PS4 5.05
+  CUSA00265 2.72 requiere sistema PS4 5.05
+  CUSA00265 2.92 requiere sistema PS4 5.05
+  CUSA00265 3.00 requiere sistema PS4 5.05
+  CUSA00265 3.05 requiere sistema PS4 5.05
+  CUSA00265 3.12 requiere sistema PS4 5.05
+  CUSA00265 3.27 requiere sistema PS4 5.05
+  CUSA00265 3.36 requiere sistema PS4 5.05
+  CUSA00744 1.00 requiere sistema PS4 1.70
+  CUSA00744 1.16 requiere sistema PS4 1.70
+  CUSA00744 1.25 requiere sistema PS4 3.00
+  CUSA00744 1.31 requiere sistema PS4 3.00
+  CUSA00744 1.55 requiere sistema PS4 3.00
+  CUSA00744 1.67 requiere sistema PS4 4.70
+  CUSA00744 1.95 requiere sistema PS4 6.00
