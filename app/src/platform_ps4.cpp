@@ -62,17 +62,8 @@ static bool https_init() {
 
 extern "C" int mc_AddReqHeader(int id, const char *name, const char *value, unsigned mode) __asm__("sceHttpAddRequestHeader");
 long g_plat_range_from = 0;
-extern "C" int mc_statvfs(const char *path, void *buf) __asm__("statvfs") __attribute__((weak));
 const char *plat_appmeta_dir() { return "/user/appmeta"; }
-long plat_free_space(const char *path) {
-    if (!mc_statvfs) return -1;
-    unsigned long v[16];  // struct statvfs (musl): f_bsize, f_frsize, f_blocks, f_bfree, f_bavail...
-    memset(v, 0, sizeof(v));
-    if (mc_statvfs(path, v) != 0) return -1;
-    double free_b = (double)v[1] * (double)v[4];
-    if (free_b < 1048576.0 || free_b > 1.0e14) return -1;  // valores que no tienen sentido: no se sabe
-    return (long)free_b;
-}
+long plat_free_space(const char *) { return -1; }  // la PS4 no expone statvfs en este toolchain: espacio desconocido
 
 struct HttpIds {
     int tpl = 0, conn = 0, req = 0;
