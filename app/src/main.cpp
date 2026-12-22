@@ -1267,6 +1267,22 @@ static bool job_progress(long done, long total, void *ctx) {
     return !j->cancel.load();
 }
 
+// Tamano real de un archivo: se mide de dos formas (sceKernelStat y fseek/ftell) porque en la PS4 los archivos
+// de mas de 2 GB podrian dar un valor distinto segun el metodo. Devuelve el mayor de los dos.
+static long file_size2(const char *path, long *viaStat, long *viaSeek) {
+    bool d = false;
+    long a = -1, b = -1;
+    if (plat_stat(path, &d, &a) && d) a = -1;
+    FILE *f = fopen(path, "rb");
+    if (f) {
+        if (fseek(f, 0, SEEK_END) == 0) b = ftell(f);
+        fclose(f);
+    }
+    if (viaStat) *viaStat = a;
+    if (viaSeek) *viaSeek = b;
+    return a > b ? a : b;
+}
+
 static void job_main(Job *j) {
     if (j->kind == 4 && j->mode == M_GITHUB) {  // descripcion completa en texto
         char *txt = NULL;
@@ -1320,9 +1336,8 @@ static void job_main(Job *j) {
             fclose(fp);
             fp = NULL;
             if (!(j->isPkg && j->mode == M_GITHUB) || j->cancel.load() || j->expect <= 0) break;
-            bool d2 = false;
-            long sz2 = 0;
-            if (!plat_stat(part, &d2, &sz2) || d2) break;
+            long sz2 = file_size2(part, NULL, NULL);
+            if (sz2 < 0) break;
             if (st == 200 && sz2 >= j->expect) break;           // completo
             if (st != 200 && st != -1) break;                    // error HTTP real (404, etc.)
             if (sz2 > prevSz) stuck = 0; else if (++stuck >= 4) break;  // 4 intentos seguidos sin avanzar: se rinde
@@ -1337,11 +1352,11 @@ static void job_main(Job *j) {
                 if (!(j->isPkg && st == -1)) remove(part);
             } else {
                 bool good = true;
-                bool d = false;
-                long sz = 0;
-                if (j->expect > 0 && plat_stat(part, &d, &sz) && sz != j->expect) {
-                    snprintf(j->err, sizeof(j->err), "tamano incorrecto (%ld de %ld bytes): vuelve a descargarlo", sz, j->expect);
-                    remove(part);
+                long vs = -1, vk = -1;
+                long sz = file_size2(part, &vs, &vk);
+                if (j->expect > 0 && sz >= 0 && sz != j->expect) {
+                    snprintf(j->err, sizeof(j->err), "tamano incorrecto: disco %ld, seek %ld, contados %ld de %ld bytes. Vuelve a descargarlo", vs, vk, (long)j->done, j->expect);
+                    if (sz > j->expect) remove(part);  // si es mas chico se conserva el .part para reanudar y poder revisarlo por FTP
                     good = false;
                 }
                 if (good && j->sha1[0]) {  // comprobar el contenido con SHA-1
