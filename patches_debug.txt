@@ -1,4 +1,4 @@
-Ultima ejecucion: 2026-12-22T12:09:59+00:00 UTC
+Ultima ejecucion: 2026-12-22T12:21:55+00:00 UTC
 Pidiendo http://gs-sec.ww.np.dl.playstation.net/plo/np/CUSA00744/a88dc52b92cca75df0b1af9be288af3d458ad1dca5c53a6da03f1c9b40df08e3/CUSA00744-ver.xml
   GET http://gs-sec.ww.np.dl.playstation.net/plo/np/CUSA00744/a88dc52b92cca75df0b1af9be288af3d458ad1dca5c53a6da03f1c9b40df08e3/CUSA00744-ver.xml -> 1034 bytes
   XML completo: <?xml version='1.0' encoding='UTF-8'?>
@@ -9,6 +9,8 @@ Pidiendo http://gs-sec.ww.np.dl.playstation.net/plo/np/CUSA00744/a88dc52b92cca75
   GET http://gs2.ww.prod.dl.playstation.net/gs2/ppkgo/prod/CUSA00744_00/348/f_2120d0b75b9218a131c0e4808fde63ff0c90673e436ff6d4182da11eb76a75f5/f/UP4433-CUSA00744_00-MINECRAFTPS40000-A0354-V0100.json -> 442 bytes
   hash del manifest: 0843a242828471327c938e634d0e52fab5d2f4f6 (1 pieza/s)
 CUSA00744 (America): 1 parche(s)
+  descargado 2589982720 bytes (esperado 2589982720)
+  CUSA00744 3.54: SHA-1 comprobado (0843a242828471327c938e634d0e52fab5d2f4f6)
 Pidiendo http://gs-sec.ww.np.dl.playstation.net/plo/np/CUSA00265/a5a9827b9e929548c081e2c42e87b307edf6bf18344332ea161b5faad1d9861f/CUSA00265-ver.xml
   GET http://gs-sec.ww.np.dl.playstation.net/plo/np/CUSA00265/a5a9827b9e929548c081e2c42e87b307edf6bf18344332ea161b5faad1d9861f/CUSA00265-ver.xml -> 1034 bytes
   XML completo: <?xml version='1.0' encoding='UTF-8'?>
@@ -70,8 +72,6 @@ manual CUSA00744 3.34: ok
 manual CUSA00744 3.33: ok
 manual CUSA00744 3.32: ok
   CUSA00744 3.54 requiere sistema PS4 14.04
-  CUSA00265 3.54 requiere sistema PS4 14.04
-  CUSA00283 3.54 requiere sistema PS4 14.04
   CUSA00744 3.53 requiere sistema PS4 14.02
   CUSA00744 3.52 requiere sistema PS4 14.00
   CUSA00744 3.51 requiere sistema PS4 14.00
@@ -91,3 +91,5 @@ manual CUSA00744 3.32: ok
   CUSA00744 3.34 requiere sistema PS4 13.04
   CUSA00744 3.33 requiere sistema PS4 13.04
   CUSA00744 3.32 requiere sistema PS4 13.04
+  CUSA00265 3.54 requiere sistema PS4 14.04
+  CUSA00283 3.54 requiere sistema PS4 14.04
