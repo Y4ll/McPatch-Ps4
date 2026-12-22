@@ -16,7 +16,7 @@ static void prefs_save() {
     prefs_path(p, sizeof(p));
     FILE *f = fopen(p, "w");
     if (!f) return;
-    fprintf(f, "help=%d\nanim=%d\nsfx=%d\nmusic2=%d\nlang=%d\n", g_pf.helpSeen, g_animBg ? 1 : 0, g_auSfxOn ? 1 : 0, g_auMusic ? 1 : 0, g_lang);
+    fprintf(f, "help=%d\nanim=%d\nsfx=%d\nmusic2=%d\nlang=%d\nmyfw=%d\n", g_pf.helpSeen, g_animBg ? 1 : 0, g_auSfxOn ? 1 : 0, g_auMusic ? 1 : 0, g_lang, g_myfw);
     fclose(f);
 }
 
@@ -32,6 +32,7 @@ static bool prefs_load() {
         else if (sscanf(line, "sfx=%d", &v) == 1) g_auSfxOn = v != 0;
         else if (sscanf(line, "music2=%d", &v) == 1) g_auMusic = v != 0;
         else if (sscanf(line, "lang=%d", &v) == 1) g_lang = v ? 1 : 0;
+        else if (sscanf(line, "myfw=%d", &v) == 1) g_myfw = v;
     }
     fclose(f);
     return true;
@@ -71,45 +72,54 @@ static void draw_cube(int cx, int cy, int s) {
 static void draw_splash() {
     uint64_t t = plat_ms() - g_splashStart;
     int ph = (int)(t / 40);
-    // destellos de fondo
-    for (int i = 0; i < 26; i++) {
-        unsigned h = (unsigned)i * 2654435761u;
-        int x = (int)((h >> 3) % SCREEN_W), y = (int)((h >> 14) % SCREEN_H);
-        int tw = (isin(ph + i * 7) + 100) / 50;  // 0..4
-        uint32_t c = mix(C_BG2, C_ACC2, 18 + tw * 14);
-        fill(x, y, 6 + tw, 6 + tw, c);
-    }
+    fill(0, 0, SCREEN_W, SCREEN_H, P_BG);
     int cx = SCREEN_W / 2;
-    int bob = isin(ph) * 14 / 100;
-    draw_cube(cx, 140 + bob, 150);
-    // titulo: cada letra sube y baja con retraso
-    const char *title = "McPatch";
-    int sc = 10, tw = (int)strlen(title) * 8 * sc, x0 = cx - tw / 2;
-    for (int i = 0; i < (int)strlen(title); i++) {
-        char ch[2] = {title[i], 0};
-        int dy = isin(ph * 2 - i * 6) * 12 / 100;
-        uint32_t col = i % 2 ? C_TEXT : C_ACC2;
-        int slide = t < 600 ? (int)((600 - t) * (i + 1)) / 8 : 0;  // entrada desde arriba
-        text(x0 + i * 8 * sc + 6, 470 + dy + 8 - slide, ch, sc, mix(C_BG, C_ACCENT, 60));
-        text(x0 + i * 8 * sc, 470 + dy - slide, ch, sc, col);
+    // ondas suaves de fondo (circulos azul cielo que respiran)
+    for (int i = 0; i < 3; i++) {
+        int r = 300 + i * 150 + isin(ph + i * 12) * 14 / 100;
+        uint32_t c = mix(P_BG, P_BLUE_L, 40 + i * 25);
+        int cy = 400;
+        for (int dy = -r; dy <= r; dy += 2) {
+            int w = isqrt_i(r * r - dy * dy);
+            if (cy + dy < 0 || cy + dy >= SCREEN_H) continue;
+            fill(cx - w, cy + dy, w * 2, 2, c);
+        }
     }
-    const char *sub = g_pf.helpSeen ? "Add-ons para Minecraft Bedrock" : "Add-ons para Minecraft Bedrock  -  bienvenido";
-    text(cx - text_w(sub, 3) / 2, 680, sub, 3, C_DIM);
+    // logo: cuadrado azul con una flecha de descarga y una bandeja (un "parche" que baja)
+    int bob = isin(ph) * 12 / 100;
+    int ls = 300, lx = cx - ls / 2, ly = 150 + bob;
+    rrect(lx + 6, ly + 14, ls, ls, 64, mix(P_BG, P_BLUE, 30));
+    rrect(lx, ly, ls, ls, 64, P_BLUE);
+    int ay = ly + 52 + (isin(ph * 2) + 100) * 14 / 200;  // la flecha baja y sube
+    rrect(cx - 26, ay, 52, 96, 8, P_BG);
+    for (int k = 0; k < 58; k++) fill(cx - 66 + k, ay + 88 + k, 132 - 2 * k, 1, P_BG);  // punta
+    rrect(lx + 54, ly + ls - 74, ls - 108, 22, 11, P_BG);  // bandeja
+    // titulo: "Mc" oscuro + "Patch" azul, cada letra con un pequeno vaiven
+    const char *t1 = "Mc", *t2 = "Patch";
+    int sc = 10, n1 = 2, n2 = 5, x0 = cx - (n1 + n2) * 8 * sc / 2;
+    for (int i = 0; i < n1 + n2; i++) {
+        char ch[2] = {i < n1 ? t1[i] : t2[i - n1], 0};
+        int dy = isin(ph * 2 - i * 6) * 8 / 100;
+        int slide = t < 600 ? (int)((600 - t) * (i + 1)) / 10 : 0;
+        text(x0 + i * 8 * sc, 520 + dy - slide, ch, sc, i < n1 ? P_TEXT : P_BLUE);
+    }
+    const char *sub = "Parches de Minecraft para PS4";
+    text(cx - text_w(sub, 3) / 2, 690, sub, 3, P_DIM);
     char v[40];
     snprintf(v, sizeof(v), "version %s", APP_VERSION);
-    int vw = text_w(v, 3) + 40;
-    fill(cx - vw / 2 - 4, 744, vw + 8, 64, mix(C_BG, C_ACCENT, 60));
-    fill(cx - vw / 2, 748, vw, 56, mix(C_PANEL, C_ACCENT, 35));
-    text(cx - text_w(v, 3) / 2, 764, v, 3, C_TEXT);
-    // barra de progreso
-    int bw = 700, bx = cx - bw / 2, by = 880;
-    fill(bx, by, bw, 14, C_PANEL);
+    int vw = text_w(v, 2) + 48;
+    rrect(cx - vw / 2, 756, vw, 52, 26, P_BLUE_L);
+    text(cx - text_w(v, 2) / 2, 769, v, 2, P_TEXT);
+    // barra de carga redondeada
+    int bw = 640, bx = cx - bw / 2, by = 850;
+    rrect(bx, by, bw, 16, 8, P_LINE);
     int w = (int)(t >= SPLASH_MS ? bw : (long long)bw * t / SPLASH_MS);
-    fill(bx, by, w, 14, C_ACCENT);
-    fill(bx, by, w, 4, C_ACC2);
-    const char *hint = (isin(ph) > 0) ? "Pulsa cualquier boton" : "";
-    text(cx - text_w("Pulsa cualquier boton", 2) / 2, 920, hint, 2, C_DIM);
-    text(cx - text_w(A.status, 2) / 2 > 0 ? cx - text_w(A.status, 2) / 2 : 20, 980, A.status, 2, A.statusCol, 115);
+    if (w >= 16) rrect(bx, by, w, 16, 8, P_BLUE);
+    else if (w > 0) rrect(bx, by, 16, 16, 8, P_BLUE);
+    const char *hint = "Pulsa cualquier boton";
+    if (isin(ph) > 0) text(cx - text_w(hint, 2) / 2, 900, hint, 2, P_DIM);
+    int sw = text_w(A.status, 2);
+    text(sw / 2 < cx ? cx - sw / 2 : 20, 980, A.status, 2, P_DIM, 115);
 }
 
 static bool g_helpFirst = false;

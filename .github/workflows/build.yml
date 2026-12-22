@@ -10,6 +10,7 @@ on:
       - "app_update.json"
       - "catalog.json"
       - "manual_patches.json"
+      - "mc_versions.json"
       - "update_patches.py"
       - "**.md"
       - ".github/workflows/patches.yml"

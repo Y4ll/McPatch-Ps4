@@ -395,6 +395,18 @@ def main():
                 e["fw"] = fw
                 log("  %s %s requiere sistema PS4 %s" % (e["title_id"], e["ver"], fw))
 
+    # version de Minecraft de cada parche, solo si esta en mc_versions.json ({"3.54": "1.21.0"}; tambien vale "CUSA00744-3.54")
+    try:
+        mcv = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "mc_versions.json"), encoding="utf-8"))
+    except (OSError, ValueError):
+        mcv = {}
+    for e in by_url.values():
+        v = mcv.get(e["id"]) or mcv.get(e.get("ver", ""))
+        if v:
+            e["mc"] = str(v)[:15]
+        else:
+            e.pop("mc", None)
+
     save_debug()
     order = list(TITLES)  # America, Europa/Asia, Japon; dentro de cada region, la version mas nueva primero
     catalog = sorted(by_url.values(), key=lambda e: [float(x) if x.replace(".", "", 1).isdigit() else 0.0 for x in [e.get("ver", "0")]][0], reverse=True)

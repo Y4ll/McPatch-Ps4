@@ -11,6 +11,7 @@ on:
     paths:
       - "update_patches.py"
       - "manual_patches.json"
+      - "mc_versions.json"
 
 permissions:
   contents: write

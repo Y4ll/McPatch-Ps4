@@ -742,6 +742,24 @@ static int item_state(const Item &it) {
 #define P_BLUE_L RGB(222, 238, 252)
 #define P_BLUE_B RGB(196, 222, 246)
 #define P_TEXT RGB(48, 54, 66)
+#define P_OK RGB(84, 190, 140)
+#define P_OK_L RGB(222, 245, 235)
+#define P_BAD RGB(232, 110, 100)
+#define P_BAD_L RGB(253, 232, 229)
+
+// Sistema PS4 del usuario (0 = sin elegir). Se elige con R2 y se guarda en prefs.txt. Valor: 1352 = 13.52
+static int g_myfw = 0;
+static const int FW_LIST[] = {0, 505, 672, 702, 755, 900, 1100, 1150, 1200, 1250, 1300, 1304, 1350, 1352, 1400, 1404};
+static int fw_num(const char *s) {
+    int a = 0, b = 0;
+    return sscanf(s, "%d.%d", &a, &b) == 2 ? a * 100 + b : 0;
+}
+static void fw_cycle() {
+    int n = (int)(sizeof(FW_LIST) / sizeof(FW_LIST[0])), k = 0;
+    for (int i = 0; i < n; i++) if (FW_LIST[i] == g_myfw) k = i;
+    g_myfw = FW_LIST[(k + 1) % n];
+}
+static void prefs_save();
 #define P_DIM RGB(146, 154, 168)
 
 static int g_reg = 0;  // 0 = todas, 1 = America, 2 = Europa/Asia, 3 = Japon
@@ -774,9 +792,12 @@ static void draw_card(int idx, int x, int y, bool sel) {
     const Item &it = A.items[idx];
     if (sel) rframe(x, y, CARD_W, CARD_H, 22, 5, P_BLUE, P_BG);
     else rframe(x, y, CARD_W, CARD_H, 22, 2, P_BLUE_B, P_BG);
+    int need = it.fw[0] ? fw_num(it.fw) : 0;
+    bool bad = g_myfw > 0 && need > g_myfw;  // este parche pide un sistema mas nuevo que el tuyo
+    if (sel) { rrect(x + 5, y + 5, CARD_W - 10, CARD_H - 10, 18, bad ? P_BAD_L : P_BLUE_L); }
     char vb[16];
     snprintf(vb, sizeof(vb), "%.8s", it.ver[0] ? it.ver : "?");
-    text(x + 40, y + 17, vb, 5, P_TEXT);
+    text(x + 40, y + 17, vb, 5, bad ? P_DIM : P_TEXT);
     int dx = x + 40 + (int)strlen(vb) * 40 + 34;
     fill(dx, y + 26, 3, CARD_H - 52, P_BLUE_B);
     int tx = dx + 36;
@@ -784,16 +805,27 @@ static void draw_card(int idx, int x, int y, bool sel) {
     snprintf(idb, sizeof(idb), "%.9s", it.id);
     snprintf(l1, sizeof(l1), "%s   |   %s", it.author[0] ? it.author : "Minecraft", idb);
     text(tx, y + 12, l1, 3, P_TEXT, 50);
-    text(tx, y + 64, it.file, 2, P_DIM, 70);
-    if (it.fw[0]) {
-        char fwb[40];
-        snprintf(fwb, sizeof(fwb), "Pide sistema %s", it.fw);
-        text(x + CARD_W - 40 - text_w(fwb, 2), y + 80, fwb, 2, P_DIM);
+    if (it.mc[0]) {  // version de Minecraft (Bedrock) que trae este parche
+        char mcb[24];
+        snprintf(mcb, sizeof(mcb), "Minecraft %s", it.mc);
+        text(tx, y + 50, mcb, 2, P_BLUE);
     }
+    text(tx, y + 84, it.file, 2, P_DIM, it.fw[0] ? 36 : 70);
     char sz[24];
     fmt_size(it.size, sz, sizeof(sz));
     int sx = x + CARD_W - 40 - text_w(sz, 3);
-    text(sx, y + 34, sz, 3, P_TEXT);
+    text(sx, y + 14, sz, 3, P_TEXT);
+    if (it.fw[0]) {  // sistema PS4 minimo: verde si tu consola llega, rojo si no
+        char fwb[40];
+        if (g_myfw > 0 && bad) snprintf(fwb, sizeof(fwb), "Pide PS4 %s - no sirve", it.fw);
+        else if (g_myfw > 0) snprintf(fwb, sizeof(fwb), "Pide PS4 %s - sirve", it.fw);
+        else snprintf(fwb, sizeof(fwb), "Pide PS4 %s", it.fw);
+        int fw_ = text_w(fwb, 2) + 28;
+        uint32_t cbg = g_myfw > 0 ? (bad ? P_BAD : P_OK) : P_BLUE_L;
+        uint32_t cfg = g_myfw > 0 ? P_BG : P_TEXT;
+        rrect(x + CARD_W - 40 - fw_, y + 66, fw_, 38, 19, cbg);
+        text(x + CARD_W - 40 - fw_ + 14, y + 72, fwb, 2, cfg);
+    }
     int rx = sx - 24;  // insignias, de derecha a izquierda
     int st = item_state(it);
     char pp[300];
@@ -809,8 +841,8 @@ static void draw_card(int idx, int x, int y, bool sel) {
     if (it.flag == 1) bs[nb++] = {"NUEVO", RGB(255, 150, 60), P_BG};
     for (int i = 0; i < nb; i++) {
         int bw = text_w(bs[i].t, 2) + 28;
-        rrect(rx - bw, y + 40, bw, 40, 20, bs[i].bg);
-        text(rx - bw + 14, y + 47, bs[i].t, 2, bs[i].fg);
+        rrect(rx - bw, y + 12, bw, 40, 20, bs[i].bg);
+        text(rx - bw + 14, y + 19, bs[i].t, 2, bs[i].fg);
         rx -= bw + 12;
     }
 }
@@ -927,6 +959,14 @@ static void draw_list() {
     snprintf(cnt, sizeof(cnt), "%d", A.n);
     text(SCREEN_W - 60 - text_w(cnt, 3), 62, cnt, 3, P_DIM);
     text(GRID_X0, 100, A.status, 2, P_DIM, 100);
+    {   // tu sistema PS4 (R2 lo cambia)
+        char mf[40];
+        if (g_myfw > 0) snprintf(mf, sizeof(mf), "Mi PS4: %d.%02d", g_myfw / 100, g_myfw % 100);
+        else snprintf(mf, sizeof(mf), "Mi PS4: elegir (R2)");
+        int mw = text_w(mf, 2) + 36;
+        rrect(SCREEN_W - 120 - mw - text_w(cnt, 3), 40, mw, 46, 23, g_myfw > 0 ? P_BLUE : P_BLUE_L);
+        text(SCREEN_W - 120 - mw - text_w(cnt, 3) + 18, 50, mf, 2, g_myfw > 0 ? P_BG : P_TEXT);
+    }
 
     if (A.n == 0 && !A.busy) {
         text(GRID_X0 + 20, GRID_Y + 40, A.catLoaded && A.catN == 0 ? "No hay parches todavia." : "Sin resultados en esta region.", 3, P_TEXT);
@@ -951,7 +991,7 @@ static void draw_list() {
     draw_busy();
     // barra de botones
     fill(442, SCREEN_H - 96, SCREEN_W - 442, 2, P_LINE);
-    static const char *HINT[7] = {"X Descargar", "< > Region", "Cuad Buscar", "L2 Limpiar", "Opt Recarga", "L3 Update", "Tri Ajustes"};
+    static const char *HINT[7] = {"X Descargar", "< > Region", "Cuad Buscar", "L2 Limpiar", "Opt Recarga", "L3 Update", "R2 Mi PS4"};
     int gap = 10, x0 = GRID_X0, total = SCREEN_W - 40 - x0, w = (total - gap * 6) / 7;
     for (int i = 0; i < 7; i++) draw_pill(x0 + i * (w + gap), SCREEN_H - 68, w, HINT[i]);
 }
