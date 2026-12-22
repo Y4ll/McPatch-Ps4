@@ -785,6 +785,11 @@ static void draw_card(int idx, int x, int y, bool sel) {
     snprintf(l1, sizeof(l1), "%s   |   %s", it.author[0] ? it.author : "Minecraft", idb);
     text(tx, y + 12, l1, 3, P_TEXT, 50);
     text(tx, y + 64, it.file, 2, P_DIM, 70);
+    if (it.fw[0]) {
+        char fwb[40];
+        snprintf(fwb, sizeof(fwb), "Pide sistema %s", it.fw);
+        text(x + CARD_W - 40 - text_w(fwb, 2), y + 80, fwb, 2, P_DIM);
+    }
     char sz[24];
     fmt_size(it.size, sz, sizeof(sz));
     int sx = x + CARD_W - 40 - text_w(sz, 3);

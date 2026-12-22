@@ -14,7 +14,7 @@ Uso:
 Las entradas buenas que ya estaban en catalog.json se conservan (historial de versiones).
 Todo lo que contesta Sony se guarda en patches_debug.txt.
 """
-import argparse
+import argparse, struct
 import datetime
 import hashlib
 import hmac
@@ -223,6 +223,100 @@ def manual_entries():
     return out
 
 
+ARCHIVE_BASE = "https://archive.org/download/minecraft-ps4-edition-patch-archive/"
+ARCHIVE_FILES = """
+EP4433-CUSA00265_00-MINECRAFTPS40000-A0100-V0102 EP4433-CUSA00265_00-MINECRAFTPS40000-A0148-V0101 EP4433-CUSA00265_00-MINECRAFTPS40000-A0150-V0100
+EP4433-CUSA00265_00-MINECRAFTPS40000-A0153-V0100 EP4433-CUSA00265_00-MINECRAFTPS40000-A0154-V0100 EP4433-CUSA00265_00-MINECRAFTPS40000-A0166-V0100
+EP4433-CUSA00265_00-MINECRAFTPS40000-A0167-V0100 EP4433-CUSA00265_00-MINECRAFTPS40000-A0168-V0100 EP4433-CUSA00265_00-MINECRAFTPS40000-A0170-V0100
+EP4433-CUSA00265_00-MINECRAFTPS40000-A0173-V0100 EP4433-CUSA00265_00-MINECRAFTPS40000-A0174-V0100 EP4433-CUSA00265_00-MINECRAFTPS40000-A0175-V0100
+EP4433-CUSA00265_00-MINECRAFTPS40000-A0176-V0100 EP4433-CUSA00265_00-MINECRAFTPS40000-A0177-V0101 EP4433-CUSA00265_00-MINECRAFTPS40000-A0178-V0100
+EP4433-CUSA00265_00-MINECRAFTPS40000-A0179-V0100 EP4433-CUSA00265_00-MINECRAFTPS40000-A0181-V0100 EP4433-CUSA00265_00-MINECRAFTPS40000-A0183-V0100
+EP4433-CUSA00265_00-MINECRAFTPS40000-A0184-V0100 EP4433-CUSA00265_00-MINECRAFTPS40000-A0185-V0100 EP4433-CUSA00265_00-MINECRAFTPS40000-A0188-V0100
+EP4433-CUSA00265_00-MINECRAFTPS40000-A0189-V0100 EP4433-CUSA00265_00-MINECRAFTPS40000-A0190-V0100 EP4433-CUSA00265_00-MINECRAFTPS40000-A0191-V0100
+EP4433-CUSA00265_00-MINECRAFTPS40000-A0192-V0100 EP4433-CUSA00265_00-MINECRAFTPS40000-A0193-V0100 EP4433-CUSA00265_00-MINECRAFTPS40000-A0194-V0100
+EP4433-CUSA00265_00-MINECRAFTPS40000-A0195-V0100 EP4433-CUSA00265_00-MINECRAFTPS40000-A0199-V0100 EP4433-CUSA00265_00-MINECRAFTPS40000-A0203-V0101
+EP4433-CUSA00265_00-MINECRAFTPS40000-A0206-V0100 EP4433-CUSA00265_00-MINECRAFTPS40000-A0207-V0100 EP4433-CUSA00265_00-MINECRAFTPS40000-A0213-V0101
+EP4433-CUSA00265_00-MINECRAFTPS40000-A0216-V0100 EP4433-CUSA00265_00-MINECRAFTPS40000-A0223-V0100 EP4433-CUSA00265_00-MINECRAFTPS40000-A0233-V0100
+EP4433-CUSA00265_00-MINECRAFTPS40000-A0234-V0100 EP4433-CUSA00265_00-MINECRAFTPS40000-A0235-V0100 EP4433-CUSA00265_00-MINECRAFTPS40000-A0241-V0100
+EP4433-CUSA00265_00-MINECRAFTPS40000-A0242-V0100 EP4433-CUSA00265_00-MINECRAFTPS40000-A0265-V0100 EP4433-CUSA00265_00-MINECRAFTPS40000-A0267-V0100
+EP4433-CUSA00265_00-MINECRAFTPS40000-A0278-V0100 EP4433-CUSA00265_00-MINECRAFTPS40000-A0310-V0100 EP4433-CUSA00265_00-MINECRAFTPS40000-A0326-V0100
+JP0127-CUSA00283_00-MINECRAFTPS40000-A0100-V0100 JP0127-CUSA00283_00-MINECRAFTPS40000-A0115-V0101 JP0127-CUSA00283_00-MINECRAFTPS40000-A0122-V0103
+JP0127-CUSA00283_00-MINECRAFTPS40000-A0125-V0101 JP0127-CUSA00283_00-MINECRAFTPS40000-A0128-V0101 JP0127-CUSA00283_00-MINECRAFTPS40000-A0131-V0101
+JP0127-CUSA00283_00-MINECRAFTPS40000-A0137-V0100 JP0127-CUSA00283_00-MINECRAFTPS40000-A0139-V0100 JP0127-CUSA00283_00-MINECRAFTPS40000-A0195-V0100
+OPOISSO893-EP4433-CUSA00265_00-MINECRAFTPS40000-A0262-V0100 OPOISSO893-EP4433-CUSA00265_00-MINECRAFTPS40000-A0264-V0100
+OPOISSO893-EP4433-CUSA00265_00-MINECRAFTPS40000-A0266-V0100 OPOISSO893-EP4433-CUSA00265_00-MINECRAFTPS40000-A0272-V0100
+OPOISSO893-EP4433-CUSA00265_00-MINECRAFTPS40000-A0292-V0100 OPOISSO893-EP4433-CUSA00265_00-MINECRAFTPS40000-A0300-V0100
+OPOISSO893-EP4433-CUSA00265_00-MINECRAFTPS40000-A0305-V0100 OPOISSO893-EP4433-CUSA00265_00-MINECRAFTPS40000-A0312-V0100
+OPOISSO893-EP4433-CUSA00265_00-MINECRAFTPS40000-A0327-V0100 OPOISSO893-EP4433-CUSA00265_00-MINECRAFTPS40000-A0336-V0100
+UP4433-CUSA00744_00-MINECRAFTPS40000-A0100-V0100 UP4433-CUSA00744_00-MINECRAFTPS40000-A0116-V0100 UP4433-CUSA00744_00-MINECRAFTPS40000-A0125-V0101
+UP4433-CUSA00744_00-MINECRAFTPS40000-A0131-V0101 UP4433-CUSA00744_00-MINECRAFTPS40000-A0155-V0100 UP4433-CUSA00744_00-MINECRAFTPS40000-A0167-V0100
+UP4433-CUSA00744_00-MINECRAFTPS40000-A0195-V0100
+""".split()
+
+
+def range_get(url, a, b):
+    req = urllib.request.Request(url, headers=dict(UA, Range="bytes=%d-%d" % (a, b)))
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return r.read()
+
+
+def pkg_sysver(url):
+    """Lee el param.sfo del PKG (solo unos KB) y devuelve el sistema PS4 minimo, p.ej. '14.04'. '' si no se pudo."""
+    try:
+        head = range_get(url, 0, 0x40000 - 1)
+        if head[:4] != b"\x7fCNT":
+            return ""
+        cnt = struct.unpack(">I", head[0x10:0x14])[0]
+        tab = struct.unpack(">I", head[0x18:0x1C])[0]
+        for i in range(cnt):
+            eid, _fn, _f1, _f2, off, size = struct.unpack(">IIIIII", head[tab + i * 32: tab + i * 32 + 24])
+            if eid == 0x1000:
+                sfo = head[off:off + size] if off + size <= len(head) else range_get(url, off, off + size - 1)
+                kt, dt, n = struct.unpack("<III", sfo[8:20])
+                for k in range(n):
+                    ko, fmt, ln, mx, do = struct.unpack("<HHIII", sfo[20 + k * 16: 36 + k * 16])
+                    name = sfo[kt + ko: sfo.index(b"\0", kt + ko)].decode()
+                    if name == "SYSTEM_VER":
+                        v = struct.unpack("<I", sfo[dt + do: dt + do + 4])[0]
+                        return "%x.%02x" % (v >> 24, (v >> 16) & 0xFF)
+        return ""
+    except Exception as e:
+        log("  pkg_sysver %s -> %s" % (url, e))
+        return ""
+
+
+def archive_entries(have_ids):
+    out = []
+    for base in ARCHIVE_FILES:
+        m = re.search(r"(CUSA\d{5})_00-MINECRAFTPS40000-A(\d{2})(\d{2})-V", base)
+        if not m or m.group(1) not in TITLES:
+            continue
+        tid = m.group(1)
+        ver = "%d.%s" % (int(m.group(2)), m.group(3))
+        eid = "%s-%s" % (tid, ver)
+        if eid in have_ids:
+            continue
+        url = ARCHIVE_BASE + base + ".pkg"
+        n = head_size(url)
+        if not n or n < 1000:
+            log("archive %s: no disponible (%s)" % (base, n))
+            continue
+        have_ids.add(eid)
+        region = TITLES[tid]
+        out.append({
+            "id": eid,
+            "name": "Minecraft PS4 %s (%s)" % (ver, region),
+            "summary": "Parche %s de Minecraft PS4 Edition, %s (%s)." % (ver, region, tid),
+            "file": base + ".pkg",
+            "url": url,
+            "size": n,
+            "author": region,
+            "ver": ver,
+            "title_id": tid,
+        })
+    return out
+
+
 def save_debug():
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "patches_debug.txt")
     with open(path, "w", encoding="utf-8") as f:
@@ -285,6 +379,21 @@ def main():
         e["upd"] = prev.get("upd", today) if prev else today
         by_url[e["url"]] = e
         log("manual %s %s: ok" % (e["title_id"], e["ver"]))
+
+    have = {e["id"] for e in by_url.values()}
+    for e in archive_entries(have):
+        prev = by_url.get(e["url"])
+        e["upd"] = prev.get("upd", today) if prev else today
+        by_url[e["url"]] = e
+        log("archivo %s %s: ok (%d bytes)" % (e["title_id"], e["ver"], e["size"]))
+
+    # sistema PS4 minimo de cada parche (se lee una sola vez y se guarda)
+    for e in by_url.values():
+        if not e.get("fw"):
+            fw = pkg_sysver(e["url"]) if not local else ""
+            if fw:
+                e["fw"] = fw
+                log("  %s %s requiere sistema PS4 %s" % (e["title_id"], e["ver"], fw))
 
     save_debug()
     order = list(TITLES)  # America, Europa/Asia, Japon; dentro de cada region, la version mas nueva primero
