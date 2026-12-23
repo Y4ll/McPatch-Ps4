@@ -123,6 +123,11 @@ int plat_https_get(const char *url, char **out_buf, long *out_len, long max_len,
         buf = (char *)malloc((size_t)max_len + 1);
         if (!buf) { snprintf(err, errcap, "sin memoria"); return -1; }
     }
+    int wfd = -1;
+    if (fp && !buf) {
+        fflush(fp);
+        wfd = fileno(fp);
+    }
     char *chunk = (char *)malloc(64 * 1024);
     if (!chunk) { free(buf); snprintf(err, errcap, "sin memoria"); return -1; }
 
@@ -135,6 +140,19 @@ int plat_https_get(const char *url, char **out_buf, long *out_len, long max_len,
         if (buf) {
             if (got + n > max_len) { snprintf(err, errcap, "respuesta demasiado grande"); ok = false; break; }
             memcpy(buf + got, chunk, (size_t)n);
+        } else if (wfd >= 0) {
+            // escritura directa al archivo (sin el buffer de stdio, que con archivos de mas de 2 GB no es fiable)
+            long off2 = 0;
+            while (off2 < n) {
+                long w = (long)write(wfd, chunk + off2, (size_t)(n - off2));
+                if (w <= 0) break;
+                off2 += w;
+            }
+            if (off2 != n) {
+                snprintf(err, errcap, "error al escribir el archivo (disco lleno?)");
+                ok = false;
+                break;
+            }
         } else if (fwrite(chunk, 1, (size_t)n, fp) != (size_t)n) {
             snprintf(err, errcap, "error al escribir el archivo (disco lleno?)");
             ok = false;

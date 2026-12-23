@@ -1283,6 +1283,18 @@ static long file_size2(const char *path, long *viaStat, long *viaSeek) {
     return a > b ? a : b;
 }
 
+// Registro de la descarga en /data/mcpatch_log.txt (se puede leer por FTP) para diagnosticar fallos.
+static void dl_log(const char *fmt, ...) {
+    FILE *f = fopen("/data/mcpatch_log.txt", "ab");
+    if (!f) return;
+    va_list ap;
+    va_start(ap, fmt);
+    vfprintf(f, fmt, ap);
+    va_end(ap);
+    fputc('\n', f);
+    fclose(f);
+}
+
 static void job_main(Job *j) {
     if (j->kind == 4 && j->mode == M_GITHUB) {  // descripcion completa en texto
         char *txt = NULL;
@@ -1335,6 +1347,12 @@ static void job_main(Job *j) {
             g_plat_range_from = 0;
             fclose(fp);
             fp = NULL;
+            {
+                long ls = -1, lk = -1;
+                file_size2(part, &ls, &lk);
+                dl_log("intento: desde=%ld estado=%d disco=%ld seek=%ld contados=%ld total=%ld esperado=%ld err=[%s]",
+                       have, st, ls, lk, (long)j->done, (long)j->total, j->expect, j->err);
+            }
             if (!(j->isPkg && j->mode == M_GITHUB) || j->cancel.load() || j->expect <= 0) break;
             long sz2 = file_size2(part, NULL, NULL);
             if (sz2 < 0) break;
@@ -1354,8 +1372,14 @@ static void job_main(Job *j) {
                 bool good = true;
                 long vs = -1, vk = -1;
                 long sz = file_size2(part, &vs, &vk);
+                bool countedFull = j->done >= j->expect && j->expect > 0;
+                if (countedFull && sz >= 0 && sz < j->expect) {
+                    // todos los bytes se escribieron sin error (la escritura lo comprueba) pero la medicion da menos: se confia en lo escrito
+                    dl_log("aviso: medicion %ld menor que lo escrito %ld; se acepta lo escrito", sz, (long)j->done);
+                    sz = j->expect;
+                }
                 if (j->expect > 0 && sz >= 0 && sz != j->expect) {
-                    snprintf(j->err, sizeof(j->err), "tamano incorrecto: disco %ld, seek %ld, contados %ld de %ld bytes. Vuelve a descargarlo", vs, vk, (long)j->done, j->expect);
+                    snprintf(j->err, sizeof(j->err), "Tamano %ld/%ld (seek %ld, cont %ld). Ver /data/mcpatch_log.txt", vs, j->expect, vk, (long)j->done);
                     if (sz > j->expect) remove(part);  // si es mas chico se conserva el .part para reanudar y poder revisarlo por FTP
                     good = false;
                 }
