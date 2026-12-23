@@ -1,1 +1,1 @@
-[{"name": "1.10", "summary": "McPatch 1.10: mide el tamano de dos formas, conserva el .part y muestra datos para diagnosticar", "url": "McPatch.pkg", "size": 6619136}]
+[{"name": "1.11", "summary": "McPatch 1.11: escritura directa al archivo, registro en /data/mcpatch_log.txt y error corto", "url": "McPatch.pkg", "size": 6619136}]
