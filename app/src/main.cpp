@@ -591,12 +591,12 @@ static bool g_updCheck = false;  // true mientras se busca una version nueva de 
 static int g_busyKind = 0;        // tipo del trabajo de red en curso (4 = detalle: no tapa la pantalla)
 
 #define GRID_COLS 1
-#define GRID_ROWS 5
-#define CARD_W 1550
-#define CARD_H 96
+#define GRID_ROWS 4
+#define CARD_W 632
+#define CARD_H 84
 #define CARD_GAP 8
-#define GRID_X0 330
-#define GRID_Y 400
+#define GRID_X0 1244
+#define GRID_Y 198
 
 static const char *SORT_KEY[5] = {"popular", "downloads", "updated", "new", "name"};
 static const char *SORT_LABEL[5] = {"Popular", "Mas bajado", "Actualizado", "Nuevo", "Nombre"};
@@ -797,61 +797,58 @@ static void rframe(int x, int y, int w, int h, int r, int t, uint32_t border, ui
     rrect(x + t, y + t, w - t * 2, h - t * 2, r > t ? r - t : 1, inner);
 }
 
-// Fila compacta de parche: version | region+ID y archivo | insignias, tamano y sistema.
+// Fila de la coleccion (estilo panel): mosaico con la version | nombre, datos y barra | sistema que pide.
+static uint32_t reg_color(const char *author) {
+    if (strstr(author, "America")) return P_BLUE;
+    if (strstr(author, "Europa")) return P_OK;
+    return RGB(255, 150, 60);
+}
 static void draw_card(int idx, int x, int y, bool sel) {
     const Item &it = A.items[idx];
     int need = it.fw[0] ? fw_num(it.fw) : 0;
-    bool bad = g_myfw > 0 && need > g_myfw;  // pide un sistema mas nuevo que el tuyo
-    if (sel) rframe(x, y, CARD_W, CARD_H, 20, 4, bad ? P_BAD : P_BLUE, bad ? P_BAD_L : P_BLUE_L);
-    else rframe(x, y, CARD_W, CARD_H, 20, 2, P_BLUE_B, P_BG);
+    bool bad = g_myfw > 0 && need > g_myfw;
+    if (sel) rframe(x, y, CARD_W, CARD_H, 18, 3, bad ? P_BAD : P_BLUE, mix(P_BG, bad ? P_BAD_L : P_BLUE_L, 85));
+    else rframe(x, y, CARD_W, CARD_H, 18, 2, P_LINE, mix(P_BG, P_BLUE_L, 15));
+    uint32_t rc = reg_color(it.author);
+    rrect(x + 10, y + 8, 124, 68, 14, bad ? mix(P_BG, P_DIM, 70) : mix(P_BG, rc, 75));
     char vb[16];
     snprintf(vb, sizeof(vb), "%.8s", it.ver[0] ? it.ver : "?");
-    text(x + 30, y + 12, vb, 4, bad ? P_DIM : P_TEXT);
-    if (it.mc[0]) {
-        char mcb[24];
-        snprintf(mcb, sizeof(mcb), "MC %s", it.mc);
-        text(x + 30, y + 62, mcb, 2, P_BLUE);
-    }
-    int tx = x + 250;
-    fill(tx - 24, y + 20, 3, CARD_H - 40, P_BLUE_B);
-    char l1[96], idb[16];
-    snprintf(idb, sizeof(idb), "%.9s", it.id);
-    snprintf(l1, sizeof(l1), "%s  |  %s", it.author[0] ? it.author : "Minecraft", idb);
-    text(tx, y + 10, l1, 3, P_TEXT, 40);
-    text(tx, y + 56, it.file, 2, P_DIM, 52);
-    char sz[24];
+    text(x + 10 + (124 - text_w(vb, 3)) / 2, y + 22, vb, 3, P_ON);
+    int tx = x + 152;
+    char l1[64], l2[64], sz[24];
     fmt_size(it.size, sz, sizeof(sz));
-    int sx = x + CARD_W - 30 - text_w(sz, 3);
-    text(sx, y + 10, sz, 3, P_TEXT);
-    if (it.fw[0]) {
-        char fwb[40];
-        if (g_myfw > 0 && bad) snprintf(fwb, sizeof(fwb), "PS4 %s - no sirve", it.fw);
-        else if (g_myfw > 0) snprintf(fwb, sizeof(fwb), "PS4 %s - sirve", it.fw);
-        else snprintf(fwb, sizeof(fwb), "Pide PS4 %s", it.fw);
-        int fw_ = text_w(fwb, 2) + 28;
-        uint32_t cbg = g_myfw > 0 ? (bad ? P_BAD : P_OK) : P_BLUE_L;
-        uint32_t cfg = g_myfw > 0 ? P_ON : P_TEXT;
-        rrect(x + CARD_W - 30 - fw_, y + 50, fw_, 36, 18, cbg);
-        text(x + CARD_W - 30 - fw_ + 14, y + 55, fwb, 2, cfg);
-    }
-    int rx = sx - 24;
+    snprintf(l1, sizeof(l1), "%s  %.9s", it.author[0] ? it.author : "Minecraft", it.id);
+    if (it.mc[0]) snprintf(l2, sizeof(l2), "MC %s   %s", it.mc, sz);
+    else snprintf(l2, sizeof(l2), "%s", sz);
+    text(tx, y + 6, l1, 2, P_TEXT, 20);
+    text(tx, y + 32, l2, 2, P_DIM, 24);
     int st = item_state(it);
     char pp[300];
     snprintf(pp, sizeof(pp), "/data/pkg/%s", it.file);
     bool d = false;
     long fsz = 0;
     bool have = it.file[0] && plat_stat(pp, &d, &fsz) && !d;
-    struct B { const char *t; uint32_t bg, fg; } bs[3];
-    int nb = 0;
-    if (st == 1) bs[nb++] = {"INSTALADO", P_OK, P_ON};
-    else if (st == 2) bs[nb++] = {"PARA TI", P_BLUE, P_ON};
-    if (have) bs[nb++] = {"BAJADO", P_BLUE_B, P_TEXT};
-    if (it.flag == 1) bs[nb++] = {"NUEVO", RGB(255, 150, 60), P_ON};
-    for (int i = 0; i < nb; i++) {
-        int bw = text_w(bs[i].t, 2) + 28;
-        rrect(rx - bw, y + 10, bw, 36, 18, bs[i].bg);
-        text(rx - bw + 14, y + 15, bs[i].t, 2, bs[i].fg);
-        rx -= bw + 10;
+    int full = (st == 1 || have) ? 100 : 0;
+    rrect(tx, y + 66, 300, 8, 4, P_LINE);
+    if (full) rrect(tx, y + 66, 300 * full / 100, 8, 4, st == 1 ? P_OK : P_BLUE);
+    if (it.fw[0]) {
+        char fwb[16];
+        snprintf(fwb, sizeof(fwb), "%s", it.fw);
+        int fw_ = text_w(fwb, 2) + 24;
+        uint32_t cbg = g_myfw > 0 ? (bad ? P_BAD : P_OK) : P_BLUE_B;
+        rrect(x + CARD_W - 14 - fw_, y + 8, fw_, 32, 16, cbg);
+        text(x + CARD_W - 14 - fw_ + 12, y + 12, fwb, 2, g_myfw > 0 ? P_ON : P_TEXT);
+    }
+    const char *bt = NULL;
+    uint32_t bb = P_BLUE_B, bf = P_TEXT;
+    if (it.flag == 1) { bt = "NUEVO"; bb = RGB(255, 150, 60); bf = P_ON; }
+    else if (st == 1) { bt = "INSTALADO"; bb = P_OK; bf = P_ON; }
+    else if (st == 2) { bt = "PARA TI"; bb = P_BLUE; bf = P_ON; }
+    else if (have) bt = "BAJADO";
+    if (bt) {
+        int bw = text_w(bt, 2) + 24;
+        rrect(x + CARD_W - 14 - bw, y + 46, bw, 32, 16, bb);
+        text(x + CARD_W - 14 - bw + 12, y + 50, bt, 2, bf);
     }
 }
 
@@ -1014,134 +1011,143 @@ static void save_report() {
     set_status(P_OK, "Reporte guardado: /data/mcpatch_reporte.txt (mandamelo por FTP)");
 }
 
+static uint32_t pnl() { return mix(P_BG, P_BLUE_L, 35); }
+static void panel(int x, int y, int w, int h, const char *title) {
+    rframe(x, y, w, h, 22, 2, P_LINE, pnl());
+    if (title) text(x + 22, y + 14, title, 2, P_TEXT);
+}
+
 static void draw_list() {
     draw_wall();
+    int good = 0, tot = A.catN, nuevos = 0;
+    char newest[12] = "";
+    for (int i = 0; A.cat && i < A.catN; i++) {
+        int nf = A.cat[i].fw[0] ? fw_num(A.cat[i].fw) : 0;
+        if (g_myfw > 0 && nf <= g_myfw) good++;
+        if (A.cat[i].flag == 1) nuevos++;
+        if (strcmp(A.cat[i].upd, newest) > 0) snprintf(newest, sizeof(newest), "%s", A.cat[i].upd);
+    }
+    int pct = (g_myfw > 0 && tot > 0) ? good * 100 / tot : 0;
+    const Item *cur = (A.n > 0 && A.sel < A.n) ? &A.items[A.sel] : NULL;
+    bool curBad = cur && g_myfw > 0 && cur->fw[0] && fw_num(cur->fw) > g_myfw;
+
     // ---- barra lateral ----
-    fill(0, 0, 300, SCREEN_H, P_BG);
-    fill(300, 0, 2, SCREEN_H, P_LINE);
-    rrect(24, 24, 64, 64, 18, P_BLUE);
-    text(44, 36, "M", 5, P_ON);
-    text(104, 28, "McPatch", 3, P_TEXT);
-    text(104, 68, "Parches PS4", 2, P_DIM);
-    text(28, 126, "REGIONES", 2, P_DIM);
+    fill(0, 0, 280, SCREEN_H, mix(P_BG, P_BLUE_L, 20));
+    fill(280, 0, 2, SCREEN_H, P_LINE);
+    rrect(22, 22, 64, 64, 18, P_BLUE);
+    text(42, 34, "M", 5, P_ON);
+    text(100, 28, "McPatch", 3, P_TEXT);
+    text(100, 66, "Parches PS4", 2, P_DIM);
     for (int r = 0; r < 4; r++) {
-        int ty = 160 + r * 82;
+        int ty = 130 + r * 68;
         bool on = r == g_reg;
-        if (on) rrect(16, ty, 268, 70, 18, P_BLUE);
-        else rframe(16, ty, 268, 70, 18, 2, P_LINE, P_BG);
-        text(36, ty + 10, REG_LABEL[r], 2, on ? P_ON : P_TEXT);
-        char c[24];
-        snprintf(c, sizeof(c), "%d parches", reg_count(r));
-        text(36, ty + 38, c, 2, on ? P_ON : P_DIM);
+        if (on) rframe(16, ty, 248, 56, 16, 3, P_BLUE, mix(P_BG, P_BLUE_L, 100));
+        rrect(34, ty + 18, 20, 20, 6, on ? P_BLUE : P_DIM);
+        { static const char *SN[4] = {"Todas", "America", "Europa", "Japon"}; text(70, ty + 12, SN[r], 2, on ? P_TEXT : P_DIM); }
+        char c[12];
+        snprintf(c, sizeof(c), "%d", reg_count(r));
+        text(250 - text_w(c, 2), ty + 12, c, 2, on ? P_BLUE : P_DIM);
     }
-    rframe(16, 510, 268, 110 + 84 * ((int)g_inst[0].found + (int)g_inst[1].found + (int)g_inst[2].found), 20, 2, P_LINE, P_BG);
-    text(36, 528, "TU MINECRAFT", 2, P_DIM);
-    int iy = 568, shown = 0;
-    for (int k = 0; k < 3; k++) {
-        if (!g_inst[k].found) continue;
-        shown++;
-        char l[40];
-        snprintf(l, sizeof(l), "%s", REG_LABEL[g_inst[k].reg]);
-        text(36, iy, l, 2, P_TEXT, 15);
-        char l2[40];
-        int best = 0;  // parche mas nuevo del catalogo para ese juego
-        for (int i = 0; A.cat && i < A.catN; i++)
-            if (!strncmp(A.cat[i].id, g_inst[k].tid, 9) && ver_num(A.cat[i].ver) > best) best = ver_num(A.cat[i].ver);
-        snprintf(l2, sizeof(l2), "v%d.%02d", g_inst[k].num / 100, g_inst[k].num % 100);
-        text(36, iy + 26, l2, 3, P_BLUE);
-        if (best > g_inst[k].num) { snprintf(l2, sizeof(l2), "Hay %d.%02d", best / 100, best % 100); text(150, iy + 30, l2, 2, P_BLUE, 8); }
-        else if (best > 0) text(150, iy + 30, "Al dia", 2, P_OK);
-        iy += 84;
+    static const char *SB[3] = {"R2  Mi PS4", "Tri  Fondo", "Pad  Reporte"};
+    for (int i = 0; i < 3; i++) {
+        rrect(34, 430 + i * 58 + 18, 20, 20, 10, P_LINE);
+        text(70, 430 + i * 58 + 12, SB[i], 2, P_DIM);
     }
-    if (!shown) text(36, iy + 10, "No detectado", 2, P_DIM);
+    rrect(22, 884, 64, 64, 32, P_BLUE);
+    text(54 - text_w("PS4", 2) / 2, 906, "PS4", 2, P_ON);
+    if (g_myfw > 0) { char f[24]; snprintf(f, sizeof(f), "PS4 %d.%02d", g_myfw / 100, g_myfw % 100); text(100, 892, f, 2, P_TEXT); }
+    else text(100, 892, "Mi PS4", 2, P_TEXT);
     char vs[64];
     snprintf(vs, sizeof(vs), "v%s", APP_VERSION);
-    text(28, SCREEN_H - 150, vs, 3, P_TEXT);
-    text(28, SCREEN_H - 112, g_updHint[0] ? g_updHint : "Fuente: GitHub", 2, g_updHint[0] ? P_BLUE : P_DIM, 17);
+    text(100, 920, vs, 2, P_DIM);
+    rrect(22, 966, 236, 10, 5, P_LINE);
+    rrect(22, 966, 236 * pct / 100 + (pct ? 0 : 0), 10, 5, P_BLUE);
+    char sp[40];
+    snprintf(sp, sizeof(sp), g_myfw > 0 ? "Sirven %d%%" : "Elige tu PS4 (R2)", pct);
+    text(22, 984, sp, 2, P_DIM, 17);
 
     // ---- barra superior ----
-    text(GRID_X0, 26, "Parches de Minecraft PS4", 3, P_TEXT);
-    char cnt[48];
-    snprintf(cnt, sizeof(cnt), "%d parches", A.n);
-    text(GRID_X0, 70, cnt, 2, P_DIM);
+    text(300, 22, "BIENVENIDO", 2, P_DIM);
+    text(300, 50, "Minecraft Patches", 3, P_TEXT);
     {
-        char mf[40], st[40];
+        int tw = text_w(REG_LABEL[g_reg], 2) + 28;
+        rrect(730, 56, tw, 36, 18, P_BLUE_B);
+        text(744, 61, REG_LABEL[g_reg], 2, P_TEXT);
+    }
+    rframe(1290, 34, 336, 56, 28, 2, P_LINE, pnl());
+    rframe(1308, 50, 18, 18, 9, 3, P_DIM, pnl());
+    text(1342, 50, A.query[0] ? A.query : "Buscar (Cuad)", 2, P_DIM, 17);
+    {
+        char mf[40];
         if (g_myfw > 0) snprintf(mf, sizeof(mf), "Mi PS4: %d.%02d", g_myfw / 100, g_myfw % 100);
-        else snprintf(mf, sizeof(mf), "Mi PS4: elegir (R2)");
-        snprintf(st, sizeof(st), "Fondo: %s", THS[g_style].name);
-        int sw = text_w(st, 2) + 36, mw = text_w(mf, 2) + 36;
-        int xr = SCREEN_W - 40 - sw;
-        rframe(xr, 34, sw, 46, 23, 2, P_BLUE_B, P_BG);
-        text(xr + 18, 44, st, 2, P_TEXT);
-        xr -= mw + 14;
-        rrect(xr, 34, mw, 46, 23, g_myfw > 0 ? P_BLUE : P_BLUE_L);
-        text(xr + 18, 44, mf, 2, g_myfw > 0 ? P_ON : P_TEXT);
+        else snprintf(mf, sizeof(mf), "Mi PS4: elegir");
+        int mw = text_w(mf, 2) + 36;
+        rrect(SCREEN_W - 30 - mw, 34, mw, 56, 28, g_myfw > 0 ? P_BLUE : P_BLUE_L);
+        text(SCREEN_W - 30 - mw + 18, 50, mf, 2, g_myfw > 0 ? P_ON : P_TEXT);
     }
 
-    // ---- tarjeta grande del parche elegido ----
-    if (A.n > 0 && A.sel < A.n) {
-        const Item &it = A.items[A.sel];
-        int hx = GRID_X0, hy = 112, hw = CARD_W, hh = 272;
-        int need = it.fw[0] ? fw_num(it.fw) : 0;
-        bool bad = g_myfw > 0 && need > g_myfw;
-        rframe(hx, hy, hw, hh, 28, 3, P_BLUE_B, P_BG);
-        rrect(hx + 6, hy + 6, 520, hh - 12, 24, mix(P_BG, P_BLUE_L, 100));
-        text(hx + 40, hy + 24, "PARCHE ELEGIDO", 2, P_BLUE);
-        text(hx + 40, hy + 30, it.ver[0] ? it.ver : "?", 10, bad ? P_DIM : P_TEXT, 6);
+    // ---- tarjeta principal (parche elegido) ----
+    int hx = 300, hy = 140, hw = 900, hh = 450;
+    panel(hx, hy, hw, hh, NULL);
+    rrect(hx + 480, hy + 40, 280, 280, 140, mix(pnl(), P_BLUE, 12));
+    rrect(hx + 500, hy + 60, 240, 240, 120, mix(pnl(), P_BLUE, 34));
+    rrect(hx + 560, hy + 90, 150, 150, 75, mix(pnl(), P_BLUE, 20));
+    for (int i = 0; i < 22; i++) {
+        int bh = 50 + (int)(hsh(i + 40) % 170), bx = hx + 300 + i * 26;
+        if (bx + 24 > hx + hw - 22) break;
+        rrect(bx, hy + hh - 6 - bh, 24, bh, 4, mix(pnl(), P_BLUE, 10 + (int)(hsh(i + 70) % 14)));
+    }
+    if (cur) {
+        const Item &it = *cur;
+        rrect(hx + 40, hy + 32, text_w("AHORA ELEGIDO", 2) + 28, 36, 18, P_BLUE_B);
+        text(hx + 54, hy + 37, "AHORA ELEGIDO", 2, P_TEXT);
+        text(hx + 40, hy + 76, it.ver[0] ? it.ver : "?", 9, curBad ? P_DIM : P_TEXT, 6);
         if (it.mc[0]) {
             char mcb[32];
             snprintf(mcb, sizeof(mcb), "Minecraft %s", it.mc);
-            text(hx + 40, hy + 164, mcb, 3, P_BLUE);
+            text(hx + 40, hy + 186, mcb, 4, P_BLUE);
         }
-        text(hx + 40, hy + 210, it.author[0] ? it.author : "Minecraft", 3, P_TEXT, 18);
-        int mx = hx + 570;
-        text(mx, hy + 28, it.id, 3, P_TEXT, 22);
-        text(mx, hy + 70, it.file, 2, P_DIM, 30);
-        char sz[24], sl[48];
+        char sz[24], l[96];
         fmt_size(it.size, sz, sizeof(sz));
-        snprintf(sl, sizeof(sl), "Tamano %s", sz);
-        text(mx, hy + 106, sl, 3, P_TEXT);
+        snprintf(l, sizeof(l), "%s  -  %.9s  -  %s", it.author[0] ? it.author : "Minecraft", it.id, sz);
+        text(hx + 40, hy + 246, l, 2, P_TEXT, 40);
+        text(hx + 40, hy + 278, it.file, 2, P_DIM, 38);
         if (it.fw[0]) {
             char fwb[48];
-            if (g_myfw > 0 && bad) snprintf(fwb, sizeof(fwb), "PS4 %s - no sirve", it.fw);
-            else if (g_myfw > 0) snprintf(fwb, sizeof(fwb), "PS4 %s - sirve", it.fw);
+            if (g_myfw > 0 && curBad) snprintf(fwb, sizeof(fwb), "Pide PS4 %s - no sirve", it.fw);
+            else if (g_myfw > 0) snprintf(fwb, sizeof(fwb), "Pide PS4 %s - sirve", it.fw);
             else snprintf(fwb, sizeof(fwb), "Pide PS4 %s", it.fw);
             int fw_ = text_w(fwb, 2) + 32;
-            rrect(mx, hy + 150, fw_, 42, 21, g_myfw > 0 ? (bad ? P_BAD : P_OK) : P_BLUE_L);
-            text(mx + 16, hy + 157, fwb, 2, g_myfw > 0 ? P_ON : P_TEXT);
+            rrect(hx + 40, hy + 318, fw_, 40, 20, g_myfw > 0 ? (curBad ? P_BAD : P_OK) : P_BLUE_B);
+            text(hx + 56, hy + 324, fwb, 2, g_myfw > 0 ? P_ON : P_TEXT);
         }
-        rrect(mx, hy + 196, 330, 60, 30, bad ? P_DIM : P_BLUE);
-        text(mx + (330 - text_w("X  Descargar", 3)) / 2, hy + 205, "X  Descargar", 3, P_ON);
-        // panel del catalogo (11): anillo con cuantos sirven en tu PS4 + ultima actualizacion
-        int px = hx + hw - 470, py = hy + 20;
-        rframe(px, py, 450, hh - 40, 22, 2, P_BLUE_B, P_BG);
-        int good = 0, tot = A.catN, nuevos = 0;
-        char newest[12] = "";
-        for (int i = 0; A.cat && i < A.catN; i++) {
-            int nf = A.cat[i].fw[0] ? fw_num(A.cat[i].fw) : 0;
-            if (g_myfw > 0 && nf <= g_myfw) good++;
-            if (A.cat[i].flag == 1) nuevos++;
-            if (strcmp(A.cat[i].upd, newest) > 0) snprintf(newest, sizeof(newest), "%s", A.cat[i].upd);
-        }
-        int pct = (g_myfw > 0 && tot > 0) ? good * 100 / tot : 0;
-        draw_ring(px + 92, py + 105, 62, 16, pct, P_LINE, P_BLUE);
+        rrect(hx + 40, hy + 374, 330, 60, 30, curBad ? P_DIM : P_BLUE);
+        text(hx + 40 + (330 - text_w("X  DESCARGAR", 3)) / 2, hy + 383, "X  DESCARGAR", 3, P_ON);
+        // panel interior: compatibilidad
+        int px = hx + hw - 252, py = hy + 24;
+        rframe(px, py, 230, hh - 48, 20, 2, P_LINE, mix(pnl(), P_BG, 50));
+        text(px + 18, py + 14, "COMPATIBLE", 2, P_TEXT);
+        draw_ring(px + 115, py + 130, 58, 14, pct, P_LINE, P_BLUE);
         char pc[16];
         snprintf(pc, sizeof(pc), g_myfw > 0 ? "%d%%" : "?", pct);
-        text(px + 92 - text_w(pc, 3) / 2, py + 93, pc, 3, P_TEXT);
-        text(px + 188, py + 22, "CATALOGO", 2, P_BLUE);
-        char l[48];
-        snprintf(l, sizeof(l), "%d en total", tot);
-        text(px + 188, py + 56, l, 2, P_TEXT);
-        snprintf(l, sizeof(l), "%d nuevos", nuevos);
-        text(px + 188, py + 88, l, 2, nuevos ? RGB(255, 150, 60) : P_DIM);
-        text(px + 188, py + 120, "Actualizado:", 2, P_DIM);
-        text(px + 188, py + 148, newest[0] ? newest : "?", 2, P_TEXT);
-        text(px + 20, py + 178, g_myfw > 0 ? "sirven en tu PS4" : "elige tu PS4 (R2)", 2, P_DIM, 25);
+        text(px + 115 - text_w(pc, 3) / 2, py + 118, pc, 3, P_TEXT);
+        text(px + 18, py + 210, "TAMANO", 2, P_DIM);
+        text(px + 18, py + 236, sz, 2, P_TEXT);
+        text(px + 18, py + 276, "PIDE PS4", 2, P_DIM);
+        text(px + 18, py + 302, it.fw[0] ? it.fw : "?", 2, curBad ? P_BAD : P_TEXT);
+        text(px + 18, py + 342, "MINECRAFT", 2, P_DIM);
+        text(px + 18, py + 368, it.mc[0] ? it.mc : "?", 2, P_BLUE);
+    } else if (!A.busy) {
+        text(hx + 40, hy + 60, A.catLoaded && A.catN == 0 ? "No hay parches todavia." : "Sin resultados en esta region.", 3, P_TEXT);
+        if (A.catLoaded && A.catN == 0) text(hx + 40, hy + 110, "Ejecuta Actualizar parches en GitHub Actions y pulsa Options.", 2, P_DIM);
     }
 
-    if (A.n == 0 && !A.busy) {
-        text(GRID_X0 + 20, 150, A.catLoaded && A.catN == 0 ? "No hay parches todavia." : "Sin resultados en esta region.", 3, P_TEXT);
-        if (A.catLoaded && A.catN == 0) text(GRID_X0 + 20, 200, "Ejecuta Actualizar parches en GitHub Actions y pulsa Options.", 2, P_DIM);
+    // ---- coleccion (lista de parches) ----
+    panel(1230, 140, 660, 450, "MIS PARCHES");
+    {
+        char c[24];
+        snprintf(c, sizeof(c), "%d versiones", A.n);
+        text(1230 + 660 - 22 - text_w(c, 2), 154, c, 2, P_BLUE);
     }
     if (A.n > 0) {
         int rows = (A.n + GRID_COLS - 1) / GRID_COLS;
@@ -1150,24 +1156,142 @@ static void draw_list() {
             if (idx >= A.n) break;
             draw_card(idx, GRID_X0, GRID_Y + r * (CARD_H + CARD_GAP), idx == A.sel);
         }
-        if (rows > GRID_ROWS) {  // barra de scroll
+        if (rows > GRID_ROWS) {
             int h = GRID_ROWS * (CARD_H + CARD_GAP) - CARD_GAP;
             int bh = h * GRID_ROWS / rows;
             if (bh < 40) bh = 40;
             int by = GRID_Y + (h - bh) * A.top / (rows - GRID_ROWS);
-            rrect(SCREEN_W - 26, GRID_Y, 8, h, 4, P_LINE);
-            rrect(SCREEN_W - 26, by, 8, bh, 4, P_BLUE);
+            rrect(1230 + 660 - 14, GRID_Y, 6, h, 3, P_LINE);
+            rrect(1230 + 660 - 14, by, 6, bh, 3, P_BLUE);
         }
     }
-    // franja de estado
-    rframe(GRID_X0, 934, CARD_W, 56, 18, 2, P_BLUE_B, P_BG);
-    rrect(GRID_X0 + 18, 950, 24, 24, 12, P_BLUE);
-    text(GRID_X0 + 60, 949, A.status, 2, P_TEXT, 90);
+
+    // ---- tu Minecraft (cuatro tarjetas) ----
+    panel(300, 608, 900, 262, "TU MINECRAFT");
+    {
+        int cw = (900 - 44 - 36) / 4;
+        for (int k = 0; k < 4; k++) {
+            int cx = 322 + k * (cw + 12), cy = 662, ch = 188;
+            rframe(cx, cy, cw, ch, 18, 2, P_LINE, mix(pnl(), P_BG, 40));
+            if (k < 3) {
+                uint32_t rc = k == 0 ? P_BLUE : (k == 1 ? P_OK : RGB(255, 150, 60));
+                rrect(cx + 14, cy + 14, 52, 52, 26, rc);
+                const char *lt = k == 0 ? "A" : (k == 1 ? "E" : "J");
+                text(cx + 14 + (52 - 24) / 2, cy + 26, lt, 3, P_ON);
+                text(cx + 76, cy + 28, k == 0 ? "America" : (k == 1 ? "Europa" : "Japon"), 2, P_TEXT, 7);
+                int best = 0;
+                for (int i = 0; A.cat && i < A.catN; i++)
+                    if (!strncmp(A.cat[i].id, g_inst[k].tid, 9) && ver_num(A.cat[i].ver) > best) best = ver_num(A.cat[i].ver);
+                if (g_inst[k].found) {
+                    char l2[24];
+                    snprintf(l2, sizeof(l2), "v%d.%02d", g_inst[k].num / 100, g_inst[k].num % 100);
+                    text(cx + 14, cy + 84, l2, 3, P_TEXT);
+                    bool up = best > g_inst[k].num;
+                    char l3[24];
+                    if (up) snprintf(l3, sizeof(l3), "Hay %d.%02d", best / 100, best % 100);
+                    text(cx + 14, cy + 120, up ? l3 : "Al dia", 2, up ? P_BLUE : P_OK);
+                    int bp = best > 0 ? g_inst[k].num * 100 / best : 100;
+                    if (bp > 100) bp = 100;
+                    rrect(cx + 14, cy + ch - 28, cw - 28, 8, 4, P_LINE);
+                    rrect(cx + 14, cy + ch - 28, (cw - 28) * bp / 100, 8, 4, up ? P_BLUE : P_OK);
+                } else {
+                    text(cx + 14, cy + 84, "No", 2, P_DIM);
+                    text(cx + 14, cy + 110, "detectado", 2, P_DIM);
+                }
+            } else {
+                rrect(cx + 14, cy + 14, 52, 52, 26, RGB(255, 150, 60));
+                text(cx + 14 + 14, cy + 26, "#", 3, P_ON);
+                text(cx + 76, cy + 28, "Catalogo", 2, P_TEXT, 8);
+                char l[24];
+                snprintf(l, sizeof(l), "%d", tot);
+                text(cx + 14, cy + 66, l, 3, P_TEXT);
+                snprintf(l, sizeof(l), "%d nuevos", nuevos);
+                text(cx + 14, cy + 100, l, 2, nuevos ? RGB(255, 150, 60) : P_DIM, 11);
+                text(cx + 14, cy + 126, "Actualizado", 2, P_DIM, 11);
+                text(cx + 14, cy + 148, newest[0] ? newest : "?", 2, P_TEXT, 10);
+            }
+        }
+    }
+
+    // ---- perfil de Mi PS4 ----
+    panel(1230, 608, 660, 262, "MI PS4");
+    {
+        int px = 1230, py = 608;
+        draw_ring(px + 92, py + 118, 54, 12, pct, P_LINE, P_BLUE);
+        char f[16];
+        if (g_myfw > 0) snprintf(f, sizeof(f), "%d.%02d", g_myfw / 100, g_myfw % 100);
+        else snprintf(f, sizeof(f), "?");
+        text(px + 92 - text_w(f, 2) / 2, py + 106, f, 2, P_TEXT);
+        text(px + 172, py + 52, g_myfw > 0 ? "Sistema de tu PS4" : "Elige tu PS4 con R2", 2, P_TEXT);
+        const char *lab[4] = {"Total", "Sirven", "No sirven", "Nuevos"};
+        int val[4] = {tot, good, g_myfw > 0 ? tot - good : 0, nuevos};
+        for (int i = 0; i < 4; i++) {
+            char v[16];
+            snprintf(v, sizeof(v), "%d", val[i]);
+            static const int XO[4] = {0, 100, 220, 390};
+            text(px + 172 + XO[i], py + 92, v, 3, i == 2 && val[i] ? P_BAD : P_TEXT);
+            text(px + 172 + XO[i], py + 132, lab[i], 2, P_DIM, 9);
+        }
+        // recomendado: el parche mas nuevo que si sirve en tu PS4 (en la region elegida)
+        int bi = -1, bn = 0;
+        for (int i = 0; A.cat && i < A.catN && g_myfw > 0; i++) {
+            if (g_reg && !strstr(A.cat[i].name, REG_Q[g_reg])) continue;
+            int nf = A.cat[i].fw[0] ? fw_num(A.cat[i].fw) : 0;
+            if (nf <= g_myfw && ver_num(A.cat[i].ver) > bn) { bn = ver_num(A.cat[i].ver); bi = i; }
+        }
+        rframe(px + 22, py + 178, 616, 66, 18, 2, P_LINE, mix(pnl(), P_BG, 40));
+        text(px + 40, py + 184, "RECOMENDADO PARA TI", 2, P_DIM);
+        if (bi >= 0) {
+            char l[96];
+            snprintf(l, sizeof(l), "%s  %s  MC %s", A.cat[bi].ver, A.cat[bi].author, A.cat[bi].mc[0] ? A.cat[bi].mc : "?");
+            text(px + 40, py + 210, l, 2, P_TEXT, 30);
+            rrect(px + 580, py + 192, 42, 42, 21, P_BLUE);
+            fill(px + 592, py + 203, 4, 20, P_ON);
+            fill(px + 600, py + 203, 4, 20, P_ON);
+        } else text(px + 40, py + 210, g_myfw > 0 ? "Ninguno en esta region" : "Elige tu PS4 con R2", 2, P_TEXT);
+    }
+
+    // ---- descargando / estado ----
+    panel(300, 886, 900, 114, A.busy && A.dlName[0] ? "DESCARGANDO" : "ESTADO");
+    {
+        rrect(322, 934, 80, 52, 14, mix(P_BG, P_BLUE, 70));
+        fill(358, 944, 8, 18, P_ON);
+        for (int k = 0; k < 12; k++) fill(350 + k, 962 + k, 24 - 2 * k, 1, P_ON);
+        if (A.busy && A.dlName[0]) {
+            text(420, 928, A.dlName, 2, P_TEXT, 36);
+            int dp = A.dlTotal > 0 ? (int)((long long)100 * A.dlDone / A.dlTotal) : 0;
+            rrect(420, 968, 640, 10, 5, P_LINE);
+            rrect(420, 968, 640 * dp / 100, 10, 5, P_BLUE);
+            char l[32];
+            snprintf(l, sizeof(l), "%d%%", dp);
+            text(1200 - 22 - text_w(l, 3), 944, l, 3, P_TEXT);
+        } else {
+            char l[100];
+            snprintf(l, sizeof(l), "%.46s", A.status);
+            text(420, 930, l, 2, P_TEXT, 46);
+            if (strlen(A.status) > 46) text(420, 960, A.status + 46, 2, P_DIM, 46);
+        }
+    }
+
+    // ---- fondos ----
+    panel(1230, 886, 660, 114, NULL);
+    {
+        char t[48];
+        snprintf(t, sizeof(t), "FONDOS - %s  (Tri)", THS[g_style].name);
+        text(1252, 900, t, 2, P_TEXT);
+        for (int i = 0; i < 5; i++) {
+            int sx = 1252 + i * 124, sy = 934;
+            const Theme &q = THS[i];
+            rrect(sx, sy, 112, 56, 14, i == g_style ? P_BLUE : P_LINE);
+            rrect(sx + 3, sy + 3, 106, 50, 12, q.bg2);
+            rrect(sx + 3, sy + 3, 106, 25, 12, q.bg);
+            rrect(sx + 70, sy + 18, 24, 24, 12, q.blue);
+        }
+    }
     draw_busy();
-    // botones
     static const char *HINT[9] = {"X Bajar", "<> Region", "Cuad Buscar", "L2 Limpiar", "Opt Recarga", "L3 Update", "R2 Mi PS4", "Tri Fondo", "Pad Reporte"};
     int gap = 6;
-    int px0 = GRID_X0;
+    int px0 = 300;
     for (int i = 0; i < 9; i++) {
         int w = text_w(HINT[i], 2) + 14;
         draw_pill(px0, SCREEN_H - 62, w, HINT[i]);
