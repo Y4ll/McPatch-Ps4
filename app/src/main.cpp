@@ -1012,8 +1012,20 @@ static void save_report() {
 }
 
 static uint32_t pnl() { return mix(P_BG, P_BLUE_L, 35); }
+// Rectangulo redondeado con degradado vertical (arriba -> abajo)
+static void rgrad(int x, int y, int w, int h, int r, uint32_t top, uint32_t bot) {
+    if (r * 2 > h) r = h / 2;
+    for (int dy = 0; dy < h; dy++) {
+        int inset = 0;
+        if (dy < r) { int d = r - dy; inset = r - isqrt_i(r * r - d * d + 1); }
+        else if (dy >= h - r) { int d = dy - (h - r - 1); inset = r - isqrt_i(r * r - d * d + 1); }
+        fill(x + inset, y + dy, w - inset * 2, 1, mix(top, bot, h > 1 ? dy * 100 / (h - 1) : 0));
+    }
+}
 static void panel(int x, int y, int w, int h, const char *title) {
-    rframe(x, y, w, h, 22, 2, P_LINE, pnl());
+    rrect(x, y, w, h, 22, mix(P_BLUE, P_LINE, 70));
+    rgrad(x + 2, y + 2, w - 4, h - 4, 20, mix(pnl(), P_BLUE, 14), mix(pnl(), P_BG, 45));
+    fill(x + 24, y + 2, w - 48, 1, mix(P_BLUE, P_TEXT, 30));
     if (title) text(x + 22, y + 14, title, 2, P_TEXT);
 }
 
@@ -1035,7 +1047,7 @@ static void draw_list() {
     fill(0, 0, 280, SCREEN_H, mix(P_BG, P_BLUE_L, 20));
     fill(280, 0, 2, SCREEN_H, P_LINE);
     rrect(22, 22, 64, 64, 18, P_BLUE);
-    text(42, 34, "M", 5, P_ON);
+    text(22 + (64 - text_w("M", 5)) / 2, 30, "M", 5, P_ON);
     text(100, 28, "McPatch", 3, P_TEXT);
     text(100, 66, "Parches PS4", 2, P_DIM);
     for (int r = 0; r < 4; r++) {
