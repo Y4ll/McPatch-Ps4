@@ -16,7 +16,7 @@ static void prefs_save() {
     prefs_path(p, sizeof(p));
     FILE *f = fopen(p, "w");
     if (!f) return;
-    fprintf(f, "help=%d\nanim=%d\nsfx=%d\nmusic2=%d\nlang=%d\nmyfw=%d\n", g_pf.helpSeen, g_animBg ? 1 : 0, g_auSfxOn ? 1 : 0, g_auMusic ? 1 : 0, g_lang, g_myfw);
+    fprintf(f, "help=%d\nanim=%d\nsfx=%d\nmusic2=%d\nlang=%d\nmyfw=%d\nstyle=%d\n", g_pf.helpSeen, g_animBg ? 1 : 0, g_auSfxOn ? 1 : 0, g_auMusic ? 1 : 0, g_lang, g_myfw, g_style);
     fclose(f);
 }
 
@@ -33,6 +33,7 @@ static bool prefs_load() {
         else if (sscanf(line, "music2=%d", &v) == 1) g_auMusic = v != 0;
         else if (sscanf(line, "lang=%d", &v) == 1) g_lang = v ? 1 : 0;
         else if (sscanf(line, "myfw=%d", &v) == 1) g_myfw = v;
+        else if (sscanf(line, "style=%d", &v) == 1) g_style = (v >= 0 && v < 5) ? v : 0;
     }
     fclose(f);
     return true;

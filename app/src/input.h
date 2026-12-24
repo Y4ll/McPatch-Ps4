@@ -73,7 +73,7 @@ static void input_list(uint32_t p) {
         bool on = fav_toggle(A.items[A.sel]);
         set_status(C_OK, on ? "Agregado a favoritos: %.50s" : "Quitado de favoritos: %.50s", A.items[A.sel].name);
     }
-    if (p & BTN_TOUCH) { g_helpBack = S_LIST; g_helpTop = 0; g_helpFirst = false; A.scr = S_HELP; }
+    if (p & BTN_TOUCH) save_report();
     if (p & BTN_L3) check_app_update();
     if (p & BTN_OPTIONS) start_search(true);
     if (p & BTN_SQUARE) {
@@ -82,12 +82,7 @@ static void input_list(uint32_t p) {
         A.kcat = A.catSel;
         A.scr = S_KEYBOARD;
     }
-    if (p & BTN_TRIANGLE) {
-        A.edit = A.srv;
-        A.editMode = A.mode;
-        A.field = 0;
-        A.scr = S_SETTINGS;
-    }
+    if (p & BTN_TRIANGLE) { g_style = (g_style + 1) % 5; prefs_save(); }
 }
 
 static void input_detail(uint32_t p) {
