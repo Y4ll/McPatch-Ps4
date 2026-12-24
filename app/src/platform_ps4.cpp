@@ -279,6 +279,18 @@ bool plat_stat(const char *path, bool *isDir, long *size) {
     if (sceKernelStat(path, &st) < 0) return false;
     *isDir = (st.st_mode & 0170000) == 0040000;
     *size = (long)st.st_size;
+    if (!*isDir) {
+        // st_size de sceKernelStat no es fiable en la PS4 (en las pruebas daba 16448 para 8 MB y 4,8 MB para 2,5 GB);
+        // la posicion del final del archivo (fseek/ftell) si lo es.
+        FILE *f = fopen(path, "rb");
+        if (f) {
+            if (fseek(f, 0, SEEK_END) == 0) {
+                long e = ftell(f);
+                if (e >= 0) *size = e;
+            }
+            fclose(f);
+        }
+    }
     return true;
 }
 

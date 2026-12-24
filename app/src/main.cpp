@@ -1438,12 +1438,14 @@ static void job_main(Job *j) {
             bool d = false;
             long sz = 0;
             if (plat_stat(part, &d, &sz) && !d) have = sz;
-            if (have > 0 && j->expect > 0 && have >= j->expect) have = 0;
+            if (have > 0 && j->expect > 0 && have > j->expect) { remove(part); have = 0; }  // sobra: se empieza de cero
         }
+        bool alreadyFull = have > 0 && j->expect > 0 && have == j->expect;  // el .part ya esta completo (solo falta comprobarlo)
         FILE *fp = NULL;
         int st = -1, stuck = 0;
         long prevSz = have;
         for (;;) {  // si el servidor corta la conexion a medias, se reanuda solo desde donde quedo
+            if (alreadyFull) { st = 200; dl_log("el .part ya estaba completo (%ld bytes): se comprueba sin volver a bajar", have); break; }
             fp = fopen(part, have > 0 ? "ab" : "wb");
             if (!fp) { snprintf(j->err, sizeof(j->err), "No se pudo crear %s", part); break; }
             g_plat_range_from = have;
