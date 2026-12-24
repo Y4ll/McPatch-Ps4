@@ -1,1 +1,1 @@
-[{"name": "1.13", "summary": "McPatch 1.13: el tamano de archivo de la PS4 era erroneo (sceKernelStat), se mide con fseek/ftell; un .part completo ya no se vuelve a bajar", "url": "McPatch.pkg", "size": 6619136}]
+[{"name": "1.14", "summary": "McPatch 1.14: menu estilo panel, 5 fondos cambiables (Tri), panel de catalogo, reporte de errores (Pad)", "url": "McPatch.pkg", "size": 6619136}]
