@@ -1247,6 +1247,7 @@ struct Job {
     long expect;                 // kind 2: tamano esperado en bytes (0: no se sabe)
     bool isPkg;                  // kind 2: PKG de parche (se puede reanudar)
     std::atomic<int> phase;      // kind 2: 0 = descargando, 1 = comprobando el archivo
+    char stage[80];              // kind 7 (zona de prueba): paso en curso
 };
 static Job *g_job = NULL;
 static Item g_prevCat[MAX_ITEMS];  // catalogo anterior, para detectar novedades al actualizar
@@ -1295,7 +1296,112 @@ static void dl_log(const char *fmt, ...) {
     fclose(f);
 }
 
+// ---- Zona de prueba: comprueba descarga, reanudacion y escritura de >2 GB sin bajar un parche entero ----
+#define TEST_NET_BYTES (8L * 1024 * 1024)
+#define TEST_BIG_BYTES 2500000000L
+static long g_testLimit = 0;
+static bool test_progress(long done, long total, void *ctx) {
+    Job *j = (Job *)ctx;
+    j->done = done;
+    if (total > 0) j->total = total;
+    return done < g_testLimit && !j->cancel.load();
+}
+
+static void run_selftest(Job *j) {
+    const char *fa = "/data/pkg/_prueba_red.bin", *fb = "/data/pkg/_prueba_disco.bin";
+    mkdir_p("/data/pkg");
+    char r1[40] = "?", r2[40] = "?", r3[40] = "?";
+    char e[200];
+    long ls, lk;
+    dl_log("=== zona de prueba: %s", j->url);
+
+    // 1) red: se baja solo el inicio del parche y se corta
+    snprintf(j->stage, sizeof(j->stage), "Prueba 1/3: bajando los primeros 8 MB");
+    remove(fa);
+    long n1 = 0;
+    {
+        FILE *f = fopen(fa, "wb");
+        e[0] = 0;
+        j->done = 0;
+        j->total = TEST_NET_BYTES;
+        g_testLimit = TEST_NET_BYTES;
+        g_plat_range_from = 0;
+        int st = f ? fetch(j->url, NULL, NULL, 0, f, test_progress, j, e, sizeof(e)) : -2;
+        if (f) fclose(f);
+        n1 = file_size2(fa, &ls, &lk);
+        dl_log("red: estado=%d disco=%ld seek=%ld contados=%ld err=[%s]", st, ls, lk, (long)j->done, e);
+        if (!f) snprintf(r1, sizeof(r1), "NO CREA ARCHIVO");
+        else if (n1 >= TEST_NET_BYTES && ls == lk) snprintf(r1, sizeof(r1), "OK");
+        else if (n1 < TEST_NET_BYTES) snprintf(r1, sizeof(r1), "FALLA (%ld bytes)", n1);
+        else snprintf(r1, sizeof(r1), "MIDE DISTINTO %ld/%ld", ls, lk);
+    }
+
+    // 2) reanudar: se pide el siguiente trozo con Range y el archivo debe crecer, no empezar de cero
+    snprintf(j->stage, sizeof(j->stage), "Prueba 2/3: reanudando desde donde quedo");
+    if (n1 >= TEST_NET_BYTES) {
+        FILE *f = fopen(fa, "ab");
+        e[0] = 0;
+        j->done = n1;
+        g_testLimit = n1 + TEST_NET_BYTES;
+        g_plat_range_from = n1;
+        int st = f ? fetch(j->url, NULL, NULL, 0, f, test_progress, j, e, sizeof(e)) : -2;
+        g_plat_range_from = 0;
+        if (f) fclose(f);
+        long n2 = file_size2(fa, &ls, &lk);
+        dl_log("reanudar: desde=%ld estado=%d disco=%ld seek=%ld contados=%ld err=[%s]", n1, st, ls, lk, (long)j->done, e);
+        if (n2 >= n1 + TEST_NET_BYTES) snprintf(r2, sizeof(r2), "OK");
+        else if (n2 <= TEST_NET_BYTES + 65536) snprintf(r2, sizeof(r2), "SERVIDOR IGNORA RANGO");
+        else snprintf(r2, sizeof(r2), "FALLA (%ld)", n2);
+    } else snprintf(r2, sizeof(r2), "SALTADA");
+    remove(fa);
+
+    // 3) disco: se escriben 2,5 GB (mas de 2^31 bytes) y se mide el archivo
+    snprintf(j->stage, sizeof(j->stage), "Prueba 3/3: escribiendo 2,5 GB en el disco");
+    {
+        remove(fb);
+        FILE *f = fopen(fb, "wb");
+        j->done = 0;
+        j->total = TEST_BIG_BYTES;
+        long wr = 0;
+        bool werr = false;
+        if (!f) werr = true;
+        else {
+            int fd = fileno(f);
+            char *buf = (char *)malloc(1 << 20);
+            if (!buf) werr = true;
+            else {
+                memset(buf, 0x5A, 1 << 20);
+                while (wr < TEST_BIG_BYTES && !j->cancel.load()) {
+                    long chunk = TEST_BIG_BYTES - wr < (1 << 20) ? TEST_BIG_BYTES - wr : (1 << 20);
+                    long w = fd >= 0 ? (long)write(fd, buf, (size_t)chunk) : (long)fwrite(buf, 1, (size_t)chunk, f);
+                    if (w != chunk) { werr = true; break; }
+                    wr += w;
+                    j->done = wr;
+                }
+                free(buf);
+            }
+            fclose(f);
+        }
+        long n3 = file_size2(fb, &ls, &lk);
+        dl_log("disco: escritos=%ld disco=%ld seek=%ld error=%d", wr, ls, lk, werr ? 1 : 0);
+        if (werr) snprintf(r3, sizeof(r3), "NO ESCRIBE (%ld MB)", wr >> 20);
+        else if (ls == TEST_BIG_BYTES && lk == TEST_BIG_BYTES) snprintf(r3, sizeof(r3), "OK");
+        else snprintf(r3, sizeof(r3), "MIDE MAL %ld/%ld", ls, lk);
+        (void)n3;
+        remove(fb);
+    }
+    snprintf(j->err, sizeof(j->err), "Prueba: red %s | reanudar %s | disco 2,5GB %s", r1, r2, r3);
+    dl_log("%s", j->err);
+    j->ok = 1;
+}
+
 static void job_main(Job *j) {
+    if (j->kind == 7) {
+        run_selftest(j);
+        j->finished = 1;
+        job_release(j);
+        return;
+    }
     if (j->kind == 4 && j->mode == M_GITHUB) {  // descripcion completa en texto
         char *txt = NULL;
         long len = 0;
@@ -1451,6 +1557,7 @@ static Job *job_new(int kind) {
     j->expect = 0;
     j->isPkg = false;
     j->phase = 0;
+    j->stage[0] = 0;
     return j;
 }
 
@@ -1713,7 +1820,14 @@ static void job_poll() {
     A.dlDone = j->done.load();
     if (j->total.load() > 0) A.dlTotal = j->total.load();
     g_dlPhase = j->phase.load();
+    if (j->kind == 7) snprintf(A.dlName, sizeof(A.dlName), "%s", j->stage);
     if (!j->finished.load()) return;
+    if (j->kind == 7) {
+        set_status(j->ok && !strstr(j->err, "FALLA") && !strstr(j->err, "NO ") && !strstr(j->err, "MIDE") && !strstr(j->err, "IGNORA") ? C_OK : C_ERR, "%s", j->err);
+        A.busy = false; A.dlName[0] = 0; g_dlPhase = 0; g_busyKind = 0; g_job = NULL;
+        job_release(j);
+        return;
+    }
 
     if (j->kind == 4 && j->mode == M_GITHUB) {
         if (j->ok && j->raw && j->raw[0] && A.scr == S_DETAIL && !strcmp(g_det.id, j->id)) wrap_desc(j->raw, DCOLS);
@@ -1925,6 +2039,21 @@ static void job_cancel() {
 #include "install_ui.h"
 
 // Limpiar (L2): borra de /data/pkg los .part a medias y los parches que ya tienes instalados.
+static void start_selftest() {
+    if (g_job) return;
+    if (A.mode != M_GITHUB || A.n <= 0 || A.sel < 0 || A.sel >= A.n || !A.items[A.sel].url[0]) {
+        set_status(C_ERR, "Elige primero un parche de la lista para probar con su enlace.");
+        return;
+    }
+    Job *j = job_new(7);
+    snprintf(j->url, sizeof(j->url), "%s", A.items[A.sel].url);
+    snprintf(A.dlName, sizeof(A.dlName), "Zona de prueba");
+    A.dlDone = 0;
+    A.dlTotal = 0;
+    set_status(C_DIM, "Zona de prueba en marcha (usa unos 20 MB de red y escribe 2,5 GB en el disco).");
+    job_start(j);
+}
+
 static void cleanup_pkgs() {
     if (g_job) return;
     detect_installed();

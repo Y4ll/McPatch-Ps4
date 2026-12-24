@@ -68,6 +68,7 @@ static void input_list(uint32_t p) {
     }
     if (p & BTN_L2) cleanup_pkgs();
     if (p & BTN_R2) { fw_cycle(); prefs_save(); }
+    if (p & BTN_R3) start_selftest();
     if (false && (p & BTN_R3) && A.n > 0) {
         bool on = fav_toggle(A.items[A.sel]);
         set_status(C_OK, on ? "Agregado a favoritos: %.50s" : "Quitado de favoritos: %.50s", A.items[A.sel].name);
