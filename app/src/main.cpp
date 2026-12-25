@@ -740,7 +740,7 @@ struct Theme { const char *name; uint32_t bg, bg2, line, blue, blue_l, blue_b, t
 static const Theme THS[5] = {
     {"Cielo", RGB(255, 255, 255), RGB(236, 246, 255), RGB(228, 233, 240), RGB(104, 178, 240), RGB(222, 238, 252), RGB(196, 222, 246), RGB(48, 54, 66), RGB(146, 154, 168), RGB(84, 190, 140), RGB(222, 245, 235), RGB(232, 110, 100), RGB(253, 232, 229)},
     {"Noche", RGB(22, 16, 44), RGB(40, 24, 76), RGB(52, 42, 92), RGB(150, 104, 255), RGB(52, 40, 100), RGB(78, 60, 140), RGB(238, 234, 252), RGB(156, 146, 194), RGB(70, 210, 150), RGB(30, 70, 66), RGB(240, 100, 112), RGB(82, 34, 56)},
-    {"Creeper", RGB(12, 26, 16), RGB(22, 48, 28), RGB(36, 64, 42), RGB(92, 204, 84), RGB(30, 60, 36), RGB(50, 98, 56), RGB(228, 246, 226), RGB(130, 170, 128), RGB(92, 204, 84), RGB(28, 66, 40), RGB(236, 100, 90), RGB(76, 32, 30)},
+    {"Bosque", RGB(12, 26, 16), RGB(22, 48, 28), RGB(36, 64, 42), RGB(92, 204, 84), RGB(30, 60, 36), RGB(50, 98, 56), RGB(228, 246, 226), RGB(130, 170, 128), RGB(92, 204, 84), RGB(28, 66, 40), RGB(236, 100, 90), RGB(76, 32, 30)},
     {"Atardecer", RGB(40, 16, 36), RGB(92, 34, 64), RGB(88, 44, 72), RGB(255, 142, 92), RGB(86, 38, 62), RGB(128, 64, 84), RGB(255, 238, 230), RGB(206, 150, 160), RGB(110, 214, 160), RGB(40, 76, 64), RGB(255, 96, 110), RGB(100, 30, 48)},
     {"Oceano", RGB(6, 24, 42), RGB(10, 60, 92), RGB(24, 58, 86), RGB(58, 192, 222), RGB(18, 54, 82), RGB(34, 92, 126), RGB(226, 244, 252), RGB(120, 164, 188), RGB(84, 214, 164), RGB(20, 70, 70), RGB(246, 106, 100), RGB(80, 36, 46)},
 };
@@ -922,50 +922,197 @@ static void draw_pill(int x, int y, int w, const char *lab) {
 
 // ---- Fondos de pantalla (se cambian con Triangulo) ----
 static unsigned hsh(unsigned i) { i = (i + 0x9e3779b9u) * 2654435761u; i ^= i >> 15; i *= 2246822519u; i ^= i >> 13; return i; }
-static void draw_wall() {
-    const Theme &t = THS[g_style];
-    fill_vgrad(0, 0, SCREEN_W, SCREEN_H, t.bg, t.bg2);
-    unsigned ms = (unsigned)plat_ms();
-    if (g_style == 0) {  // Cielo: nubes suaves que flotan
-        for (int i = 0; i < 5; i++) {
-            int w = 260 + (int)(hsh(i) % 200), x = (int)((hsh(i + 9) % 2400 + ms / (30 + i * 9)) % (SCREEN_W + 600)) - 300, y = 120 + (int)(hsh(i + 20) % 800);
-            rrect(x, y, w, w / 3, w / 6, mix(t.bg2, t.blue_b, 60));
-            rrect(x + w / 5, y - w / 9, w / 2, w / 3, w / 6, mix(t.bg2, t.blue_b, 60));
-        }
-    } else if (g_style == 1) {  // Noche: estrellas que titilan y luna
-        rrect(1640, 60, 120, 120, 60, mix(t.bg2, RGB(255, 244, 214), 80));
-        rrect(1670, 52, 120, 120, 60, mix(t.bg, t.bg2, 60));
-        for (int i = 0; i < 90; i++) {
-            int x = (int)(hsh(i) % SCREEN_W), y = (int)(hsh(i + 500) % SCREEN_H), sz = 2 + (int)(hsh(i + 900) % 3);
-            int ph = (int)((ms / 6 + hsh(i + 77) % 400) % 400);
-            int lum = ph < 200 ? ph : 400 - ph;
-            fill(x, y, sz, sz, mix(t.bg2, t.text, 25 + lum * 55 / 200));
-        }
-    } else if (g_style == 2) {  // Creeper: pixeles verdes que caen
-        for (int i = 0; i < 60; i++) {
-            int sz = 8 + (int)(hsh(i) % 4) * 4, x = (int)(hsh(i + 300) % (SCREEN_W / 8)) * 8;
-            int sp = 30 + (int)(hsh(i + 600) % 60);
-            int y = (int)(((hsh(i + 900) % 2000) + ms / (1000 / sp * 0 + 1) * sp / 1000) % (SCREEN_H + 100)) - 50;
-            fill(x, y, sz, sz, mix(t.bg2, t.blue, 18 + (int)(hsh(i + 1200) % 30)));
-        }
-    } else if (g_style == 3) {  // Atardecer: sol y franjas de aurora
-        rrect(660, 600, 600, 600, 300, mix(t.bg2, RGB(255, 190, 110), 55));
-        rrect(760, 700, 400, 400, 200, mix(t.bg2, RGB(255, 220, 140), 55));
-        for (int i = 0; i < 4; i++) {
-            int w = 900 + i * 220, x = (int)((ms / (14 + i * 5) + i * 500) % (SCREEN_W + w)) - w, y = 150 + i * 190;
-            rrect(x, y, w, 26 + i * 6, 14, mix(t.bg, t.blue, 14 + i * 5));
-        }
-    } else {  // Oceano: olas
-        for (int k = 0; k < 4; k++) {
-            int base = 640 + k * 100, ph = (int)(ms / (10 + k * 4)) + k * 97, amp = 22 + k * 6;
-            uint32_t c = mix(t.bg2, t.blue, 10 + k * 8);
-            for (int x = 0; x < SCREEN_W; x += 8) {
-                int q = (x + ph) % 320;
-                int wv = (q < 160 ? q : 320 - q) * amp / 160;
-                fill(x, base - wv, 8, SCREEN_H - base + wv, c);
-            }
+// ---- utilidades de dibujo con transparencia ----
+static void fill_a(int x, int y, int w, int h, uint32_t col, int a) {
+    if (x < 0) { w += x; x = 0; }
+    if (y < 0) { h += y; y = 0; }
+    if (x + w > SCREEN_W) w = SCREEN_W - x;
+    if (y + h > SCREEN_H) h = SCREEN_H - y;
+    if (w <= 0 || h <= 0 || a <= 0) return;
+    if (a > 255) a = 255;
+    int cr = (col >> 16) & 255, cg = (col >> 8) & 255, cb = col & 255, ia = 256 - a;
+    for (int yy = y; yy < y + h; yy++) {
+        uint32_t *p = FB + (size_t)yy * SCREEN_W + x;
+        for (int xx = 0; xx < w; xx++) {
+            uint32_t d = p[xx];
+            int r = (((d >> 16) & 255) * ia + cr * a) >> 8, g = (((d >> 8) & 255) * ia + cg * a) >> 8, b = ((d & 255) * ia + cb * a) >> 8;
+            p[xx] = 0x80000000u | ((uint32_t)r << 16) | ((uint32_t)g << 8) | (uint32_t)b;
         }
     }
+}
+static int isq(int v) { if (v <= 0) return 0; int x = v, y = (x + 1) / 2; while (y < x) { x = y; y = (x + v / x) / 2; } return x; }
+static void circ_a(int cx, int cy, int r, uint32_t col, int a) {
+    for (int dy = -r; dy <= r; dy++) { int dx = isq(r * r - dy * dy); fill_a(cx - dx, cy + dy, dx * 2 + 1, 1, col, a); }
+}
+static void glow(int cx, int cy, int r, uint32_t col, int strength) {
+    for (int i = 0; i < 14; i++) circ_a(cx, cy, r * (14 - i) / 14, col, strength / 14 + 1);
+}
+static int tri(int x, int p) { x %= p; if (x < 0) x += p; return x < p / 2 ? x : p - x; }
+// Silueta de montanas/colinas: altura base + dos ondas triangulares
+static void ridge(int base, int p1, int a1, int o1, int p2, int a2, int o2, uint32_t col, int step) {
+    for (int x = 0; x < SCREEN_W; x += step) {
+        int h = base + tri(x + o1, p1) * a1 / (p1 / 2) + tri(x + o2, p2) * a2 / (p2 / 2);
+        fill_a(x, SCREEN_H - h, step, h, col, 255);
+    }
+}
+static void vgrad3(uint32_t top, uint32_t mid, uint32_t bot, int ymid) {
+    fill_vgrad(0, 0, SCREEN_W, ymid, top, mid);
+    fill_vgrad(0, ymid, SCREEN_W, SCREEN_H - ymid, mid, bot);
+}
+static void cloud(int x, int y, int s, uint32_t col, int a) {
+    circ_a(x, y, s, col, a); circ_a(x + s, y - s / 3, s * 14 / 10, col, a); circ_a(x + s * 22 / 10, y, s * 12 / 10, col, a);
+    circ_a(x + s * 33 / 10, y + s / 5, s, col, a);
+    circ_a(x + s * 16 / 10, y + s / 3, s * 11 / 10, col, a);
+}
+
+// Escena fija de cada fondo (se dibuja una sola vez y se guarda en memoria)
+static void wall_static(int s) {
+    if (s == 0) {  // Cielo: dia soleado con nubes y colinas
+        fill_vgrad(0, 0, SCREEN_W, SCREEN_H, RGB(112, 186, 252), RGB(226, 242, 255));
+        glow(1620, 170, 360, RGB(255, 250, 214), 150);
+        circ_a(1620, 170, 70, RGB(255, 252, 232), 255);
+        cloud(120, 330, 46, RGB(255, 255, 255), 200);
+        cloud(900, 220, 38, RGB(255, 255, 255), 170);
+        cloud(1300, 620, 50, RGB(255, 255, 255), 150);
+        ridge(190, 900, 90, 0, 420, 40, 130, RGB(170, 220, 214), 2);
+        ridge(120, 760, 70, 200, 300, 30, 40, RGB(140, 206, 190), 2);
+        ridge(60, 640, 50, 90, 240, 20, 10, RGB(108, 186, 160), 2);
+    } else if (s == 1) {  // Noche: luna, estrellas, montanas y ciudad
+        fill_vgrad(0, 0, SCREEN_W, SCREEN_H, RGB(8, 5, 28), RGB(74, 32, 124));
+        for (int i = 0; i < 150; i++) {
+            int x = (int)(hsh(i) % SCREEN_W), y = (int)(hsh(i + 400) % 700), sz = 1 + (int)(hsh(i + 800) % 3);
+            fill_a(x, y, sz, sz, RGB(235, 228, 255), 90 + (int)(hsh(i + 1200) % 150));
+        }
+        glow(1650, 210, 340, RGB(170, 140, 255), 110);
+        circ_a(1650, 210, 92, RGB(250, 244, 226), 255);
+        circ_a(1624, 190, 16, RGB(226, 218, 200), 200);
+        circ_a(1676, 236, 22, RGB(226, 218, 200), 190);
+        circ_a(1668, 172, 10, RGB(226, 218, 200), 180);
+        ridge(260, 1100, 130, 100, 380, 50, 20, RGB(48, 22, 92), 2);
+        ridge(150, 800, 80, 300, 260, 30, 90, RGB(32, 14, 70), 2);
+        for (int i = 0; i < 34; i++) {
+            int bw = 46 + (int)(hsh(i + 50) % 50), bx = i * 58 - 20, bh = 80 + (int)(hsh(i + 90) % 250);
+            fill_a(bx, SCREEN_H - bh, bw, bh, RGB(16, 9, 38), 255);
+            for (int wy = SCREEN_H - bh + 14; wy < SCREEN_H - 20; wy += 26)
+                for (int wx = bx + 8; wx < bx + bw - 12; wx += 18)
+                    if (hsh(wx * 7 + wy) % 3 == 0) fill_a(wx, wy, 8, 12, (hsh(wx + wy) & 1) ? RGB(255, 214, 120) : RGB(200, 150, 255), 220);
+        }
+    } else if (s == 2) {  // Bosque: terreno de bloques, luna cuadrada y pinos
+        fill_vgrad(0, 0, SCREEN_W, SCREEN_H, RGB(4, 18, 20), RGB(22, 74, 46));
+        for (int i = 0; i < 90; i++) fill_a((int)(hsh(i) % SCREEN_W), (int)(hsh(i + 300) % 520), 3, 3, RGB(214, 255, 220), 80 + (int)(hsh(i + 600) % 140));
+        glow(1620, 170, 300, RGB(170, 255, 190), 90);
+        fill_a(1570, 120, 100, 100, RGB(232, 252, 224), 255);
+        fill_a(1590, 140, 24, 24, RGB(206, 232, 200), 255);
+        for (int L = 0; L < 3; L++) {
+            uint32_t cols[3] = {RGB(10, 46, 34), RGB(14, 64, 40), RGB(22, 90, 48)};
+            for (int x = 0; x < SCREEN_W; x += 40) {
+                int h = 170 + L * 90 + (tri(x + L * 220, 1200) * 160 / 600 / 40) * 40 + (tri(x * 3 + L * 90, 700) * 90 / 350 / 40) * 40 - 60;
+                fill_a(x, SCREEN_H - h, 40, h, cols[L], 255);
+                fill_a(x, SCREEN_H - h, 40, 8, L == 2 ? RGB(74, 164, 66) : mix(cols[L], RGB(74, 164, 66), 40), 255);
+            }
+        }
+        for (int i = 0; i < 9; i++) {
+            int tx = 80 + i * 220 + (int)(hsh(i) % 80), ty = SCREEN_H - 150 - (int)(hsh(i + 20) % 60);
+            fill_a(tx - 8, ty - 70, 16, 80, RGB(70, 44, 26), 255);
+            for (int k = 0; k < 4; k++) fill_a(tx - 70 + k * 16, ty - 130 - k * 40, 140 - k * 32, 40, RGB(18, 104 - k * 6, 52), 255);
+        }
+    } else if (s == 3) {  // Atardecer: sol grande, nubes y montanas
+        vgrad3(RGB(40, 16, 84), RGB(214, 78, 112), RGB(255, 176, 100), 640);
+        glow(960, 760, 560, RGB(255, 196, 120), 150);
+        circ_a(960, 760, 190, RGB(255, 232, 170), 255);
+        for (int k = 0; k < 6; k++) fill_a(740, 700 + k * 28, 440, 6 + k * 2, RGB(214, 78, 112), 170);
+        ridge(230, 1000, 130, 40, 330, 50, 100, RGB(104, 34, 92), 2);
+        ridge(130, 760, 90, 350, 260, 30, 30, RGB(70, 22, 72), 2);
+        ridge(60, 560, 60, 120, 210, 20, 70, RGB(38, 12, 52), 2);
+    } else {  // Oceano: bajo el agua, rayos de luz y fondo marino
+        fill_vgrad(0, 0, SCREEN_W, SCREEN_H, RGB(6, 40, 92), RGB(4, 84, 122));
+        for (int k = 0; k < 7; k++) {
+            int x0 = 120 + k * 280;
+            for (int y = 0; y < SCREEN_H; y += 2) fill_a(x0 + y * 3 / 10, y, 90 + k * 14, 2, RGB(160, 236, 255), 12 + (SCREEN_H - y) / 70);
+        }
+        glow(960, -60, 700, RGB(180, 240, 255), 90);
+        ridge(120, 900, 70, 0, 340, 30, 60, RGB(34, 112, 120), 2);
+        ridge(70, 640, 50, 230, 230, 20, 10, RGB(20, 86, 100), 2);
+        for (int i = 0; i < 18; i++) {  // algas
+            int bx = (int)(hsh(i) % SCREEN_W), bh = 90 + (int)(hsh(i + 9) % 140);
+            for (int y = 0; y < bh; y += 6) fill_a(bx + tri(y * 2 + i * 37, 80) / 4, SCREEN_H - 40 - y, 10, 8, RGB(24, 150, 110), 230);
+        }
+    }
+}
+
+// Partes que se mueven en cada fondo
+static void wall_anim(int s, unsigned ms) {
+    if (s == 0) {
+        for (int i = 0; i < 3; i++) {
+            int x = (int)((ms / (26 + i * 12) + i * 700) % (SCREEN_W + 700)) - 400;
+            cloud(x, 150 + i * 280, 34 + i * 6, RGB(255, 255, 255), 150);
+        }
+        for (int i = 0; i < 3; i++) {  // pajaros
+            int x = (int)((ms / 14 + i * 300) % (SCREEN_W + 200)) - 100, y = 420 + i * 60 + tri((int)(ms / 6) + i * 80, 120) / 4;
+            fill_a(x, y, 14, 3, RGB(60, 90, 130), 220); fill_a(x + 14, y - 3, 14, 3, RGB(60, 90, 130), 220);
+        }
+    } else if (s == 1) {
+        for (int i = 0; i < 40; i++) {
+            int x = (int)(hsh(i + 2000) % SCREEN_W), y = (int)(hsh(i + 2100) % 650), ph = (int)((ms / 5 + hsh(i + 2200) % 400) % 400);
+            int lum = ph < 200 ? ph : 400 - ph;
+            fill_a(x - 1, y - 1, 4, 4, RGB(255, 250, 255), 60 + lum);
+        }
+        int t = (int)(ms % 9000);
+        if (t < 900) {  // estrella fugaz
+            int px = 400 + t * 1, py = 80 + t / 2;
+            for (int k = 0; k < 40; k++) fill_a(px - k * 6, py - k * 3, 5, 3, RGB(255, 255, 255), 230 - k * 5);
+        }
+    } else if (s == 2) {
+        for (int i = 0; i < 34; i++) {
+            int x = (int)(hsh(i + 30) % SCREEN_W) + tri((int)(ms / 9) + i * 70, 160) / 3, y = 380 + (int)(hsh(i + 60) % 560) + tri((int)(ms / 11) + i * 50, 120) / 3;
+            int ph = (int)((ms / 6 + hsh(i) % 300) % 300), lum = ph < 150 ? ph : 300 - ph;
+            fill_a(x - 4, y - 4, 14, 14, RGB(210, 255, 120), 20 + lum / 6);
+            fill_a(x, y, 6, 6, RGB(236, 255, 160), 120 + lum);
+        }
+        for (int i = 0; i < 16; i++) {
+            int x = (int)(hsh(i + 700) % (SCREEN_W / 8)) * 8, sp = 40 + (int)(hsh(i + 800) % 50);
+            int y = (int)(((hsh(i + 900) % 2000) + ms / 4 * sp / 100) % (SCREEN_H + 60)) - 30;
+            fill_a(x, y, 10, 10, RGB(96, 210, 90), 120);
+        }
+    } else if (s == 3) {
+        for (int i = 0; i < 4; i++) {
+            int w = 500 + i * 160, x = (int)((ms / (18 + i * 6) + i * 520) % (SCREEN_W + w)) - w, y = 120 + i * 120;
+            fill_a(x, y, w, 10 + i * 3, RGB(255, 170, 150), 70 + i * 16);
+            fill_a(x + w / 6, y + 14 + i * 3, w * 2 / 3, 6, RGB(255, 200, 160), 60);
+        }
+        for (int i = 0; i < 4; i++) {
+            int x = (int)((ms / 12 + i * 260) % (SCREEN_W + 200)) - 100, y = 300 + i * 40 + tri((int)(ms / 5) + i * 60, 100) / 4;
+            fill_a(x, y, 12, 3, RGB(50, 16, 60), 230); fill_a(x + 12, y - 3, 12, 3, RGB(50, 16, 60), 230);
+        }
+    } else {
+        for (int i = 0; i < 26; i++) {
+            int x = (int)(hsh(i + 40) % SCREEN_W) + tri((int)(ms / 8) + i * 90, 100) / 3, r = 5 + (int)(hsh(i + 80) % 9);
+            int y = SCREEN_H + 20 - (int)(((hsh(i + 120) % 1500) + ms / 6 * (30 + hsh(i + 160) % 40) / 40) % (SCREEN_H + 60));
+            circ_a(x, y, r, RGB(200, 244, 255), 50);
+            circ_a(x - r / 3, y - r / 3, r / 4 + 1, RGB(255, 255, 255), 120);
+        }
+        for (int i = 0; i < 4; i++) {  // peces
+            int dir = i & 1 ? -1 : 1, w = 90 + i * 12;
+            int p = (int)((ms / (9 + i * 3) + i * 500) % (SCREEN_W + 300)) - 150, x = dir > 0 ? p : SCREEN_W - p, y = 330 + i * 140 + tri((int)(ms / 7) + i * 100, 120) / 4;
+            uint32_t c = i & 1 ? RGB(255, 170, 90) : RGB(120, 220, 230);
+            rrect(x, y, w, 34, 17, c);
+            for (int k = 0; k < 18; k++) fill_a(dir > 0 ? x - k : x + w + k - 1, y + 17 - k, 2, 2 * k + 1, c, 255);
+            fill_a(dir > 0 ? x + w - 24 : x + 16, y + 10, 6, 6, RGB(20, 30, 50), 255);
+        }
+    }
+}
+
+static uint32_t *g_wc = NULL;
+static int g_ws = -1;
+static void draw_wall() {
+    size_t n = (size_t)SCREEN_W * SCREEN_H;
+    if (g_wc && g_ws == g_style) memcpy(FB, g_wc, n * 4);
+    else {
+        if (!g_wc) g_wc = (uint32_t *)malloc(n * 4);
+        wall_static(g_style);
+        if (g_wc) { memcpy(g_wc, FB, n * 4); g_ws = g_style; }
+    }
+    wall_anim(g_style, (unsigned)plat_ms());
 }
 
 static void draw_ring(int cx, int cy, int r, int th, int pct, uint32_t track, uint32_t col) {
@@ -1013,24 +1160,45 @@ static void save_report() {
 
 static uint32_t pnl() { return mix(P_BG, P_BLUE_L, 35); }
 // Rectangulo redondeado con degradado vertical (arriba -> abajo)
-static void rgrad(int x, int y, int w, int h, int r, uint32_t top, uint32_t bot) {
+static void rgrad(int x, int y, int w, int h, int r, uint32_t top, uint32_t bot, int a = 255) {
     if (r * 2 > h) r = h / 2;
     for (int dy = 0; dy < h; dy++) {
         int inset = 0;
-        if (dy < r) { int d = r - dy; inset = r - isqrt_i(r * r - d * d + 1); }
-        else if (dy >= h - r) { int d = dy - (h - r - 1); inset = r - isqrt_i(r * r - d * d + 1); }
-        fill(x + inset, y + dy, w - inset * 2, 1, mix(top, bot, h > 1 ? dy * 100 / (h - 1) : 0));
+        if (dy < r) { int d = r - dy; inset = r - isq(r * r - d * d + 1); }
+        else if (dy >= h - r) { int d = dy - (h - r - 1); inset = r - isq(r * r - d * d + 1); }
+        fill_a(x + inset, y + dy, w - inset * 2, 1, mix(top, bot, h > 1 ? dy * 100 / (h - 1) : 0), a);
+    }
+}
+// Solo el borde (anillo) de un rectangulo redondeado, grosor t
+static void rring(int x, int y, int w, int h, int r, int t, uint32_t col) {
+    for (int dy = 0; dy < h; dy++) {
+        int io = 0, ii = 0;
+        if (dy < r) { int d = r - dy; io = r - isq(r * r - d * d + 1); }
+        else if (dy >= h - r) { int d = dy - (h - r - 1); io = r - isq(r * r - d * d + 1); }
+        int dy2 = dy < t ? t - dy : (dy >= h - t ? dy - (h - t - 1) : 0);
+        if (dy < t || dy >= h - t) { fill(x + io, y + dy, w - io * 2, 1, col); continue; }
+        int ri = r - t; int yy = dy;
+        if (yy < r) { int d = r - yy; ii = r - isq(ri * ri - d * d + 1 > 0 ? ri * ri - d * d + 1 : 0) ; if (d > ri) ii = r; }
+        else if (yy >= h - r) { int d = yy - (h - r - 1); ii = r - isq(ri * ri - d * d + 1 > 0 ? ri * ri - d * d + 1 : 0); if (d > ri) ii = r; }
+        else ii = t;
+        if (ii < io + 1) ii = io + 1;
+        if (ii > io + t + 4 && !(yy < r || yy >= h - r)) ii = io + t;
+        int wl = ii - io; if (wl > 0) { fill(x + io, y + dy, wl, 1, col); fill(x + w - ii, y + dy, wl, 1, col); }
+        (void)dy2;
     }
 }
 static void panel(int x, int y, int w, int h, const char *title) {
-    rrect(x, y, w, h, 22, mix(P_BLUE, P_LINE, 70));
-    rgrad(x + 2, y + 2, w - 4, h - 4, 20, mix(pnl(), P_BLUE, 14), mix(pnl(), P_BG, 45));
+    rgrad(x + 2, y + 2, w - 4, h - 4, 20, mix(pnl(), P_BLUE, 14), mix(pnl(), P_BG, 45), 150);
+    rring(x, y, w, h, 22, 2, mix(P_BLUE, P_LINE, 70));
     fill(x + 24, y + 2, w - 48, 1, mix(P_BLUE, P_TEXT, 30));
     if (title) text(x + 22, y + 14, title, 2, P_TEXT);
 }
 
 static void draw_list() {
     draw_wall();
+#ifdef WALL_ONLY
+    return;
+#endif
     int good = 0, tot = A.catN, nuevos = 0;
     char newest[12] = "";
     for (int i = 0; A.cat && i < A.catN; i++) {
@@ -1044,7 +1212,7 @@ static void draw_list() {
     bool curBad = cur && g_myfw > 0 && cur->fw[0] && fw_num(cur->fw) > g_myfw;
 
     // ---- barra lateral ----
-    fill(0, 0, 280, SCREEN_H, mix(P_BG, P_BLUE_L, 20));
+    fill_a(0, 0, 280, SCREEN_H, mix(P_BG, P_BLUE_L, 20), 190);
     fill(280, 0, 2, SCREEN_H, P_LINE);
     rrect(22, 22, 64, 64, 18, P_BLUE);
     text(22 + (64 - text_w("M", 5)) / 2, 30, "M", 5, P_ON);
