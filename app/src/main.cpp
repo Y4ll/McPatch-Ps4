@@ -738,11 +738,11 @@ static int item_state(const Item &it) {
 // ---- Diseno propio de McPatch: minimalista, blanco con azul cielo (paleta fija, no usa los temas) ----
 struct Theme { const char *name; uint32_t bg, bg2, line, blue, blue_l, blue_b, text, dim, ok, ok_l, bad, bad_l; };
 static const Theme THS[5] = {
+    {"Flores", RGB(16, 16, 20), RGB(34, 34, 40), RGB(56, 56, 66), RGB(112, 122, 168), RGB(46, 46, 58), RGB(84, 88, 112), RGB(240, 240, 246), RGB(152, 152, 164), RGB(110, 210, 160), RGB(36, 60, 52), RGB(240, 100, 110), RGB(70, 32, 40)},
     {"Cielo", RGB(255, 255, 255), RGB(236, 246, 255), RGB(228, 233, 240), RGB(104, 178, 240), RGB(222, 238, 252), RGB(196, 222, 246), RGB(48, 54, 66), RGB(146, 154, 168), RGB(84, 190, 140), RGB(222, 245, 235), RGB(232, 110, 100), RGB(253, 232, 229)},
-    {"Noche", RGB(22, 16, 44), RGB(40, 24, 76), RGB(52, 42, 92), RGB(150, 104, 255), RGB(52, 40, 100), RGB(78, 60, 140), RGB(238, 234, 252), RGB(156, 146, 194), RGB(70, 210, 150), RGB(30, 70, 66), RGB(240, 100, 112), RGB(82, 34, 56)},
-    {"Bosque", RGB(12, 26, 16), RGB(22, 48, 28), RGB(36, 64, 42), RGB(92, 204, 84), RGB(30, 60, 36), RGB(50, 98, 56), RGB(228, 246, 226), RGB(130, 170, 128), RGB(92, 204, 84), RGB(28, 66, 40), RGB(236, 100, 90), RGB(76, 32, 30)},
-    {"Atardecer", RGB(40, 16, 36), RGB(92, 34, 64), RGB(88, 44, 72), RGB(255, 142, 92), RGB(86, 38, 62), RGB(128, 64, 84), RGB(255, 238, 230), RGB(206, 150, 160), RGB(110, 214, 160), RGB(40, 76, 64), RGB(255, 96, 110), RGB(100, 30, 48)},
-    {"Oceano", RGB(6, 24, 42), RGB(10, 60, 92), RGB(24, 58, 86), RGB(58, 192, 222), RGB(18, 54, 82), RGB(34, 92, 126), RGB(226, 244, 252), RGB(120, 164, 188), RGB(84, 214, 164), RGB(20, 70, 70), RGB(246, 106, 100), RGB(80, 36, 46)},
+    {"Verde", RGB(12, 26, 16), RGB(22, 48, 28), RGB(36, 64, 42), RGB(92, 204, 84), RGB(30, 60, 36), RGB(50, 98, 56), RGB(228, 246, 226), RGB(130, 170, 128), RGB(92, 204, 84), RGB(28, 66, 40), RGB(236, 100, 90), RGB(76, 32, 30)},
+    {"Rojo", RGB(28, 10, 14), RGB(60, 18, 26), RGB(72, 30, 38), RGB(214, 58, 72), RGB(62, 24, 30), RGB(110, 44, 54), RGB(252, 236, 236), RGB(190, 142, 148), RGB(96, 200, 150), RGB(34, 64, 50), RGB(255, 160, 60), RGB(80, 50, 20)},
+    {"Manga", RGB(250, 250, 252), RGB(232, 232, 238), RGB(212, 212, 220), RGB(74, 80, 104), RGB(226, 228, 238), RGB(186, 190, 206), RGB(34, 36, 44), RGB(120, 124, 136), RGB(60, 170, 120), RGB(220, 244, 232), RGB(224, 86, 86), RGB(252, 228, 228)},
 };
 static int g_style = 0;
 #define P_BG THS[g_style].bg
@@ -1102,17 +1102,68 @@ static void wall_anim(int s, unsigned ms) {
     }
 }
 
+#ifndef WALL_DIR
+#define WALL_DIR "/app0/Media/"
+#endif
+// Foto de fondo: archivo wallN.bin = 1280x720 RGB565 (se estira a 1920x1080 con suavizado).
+static bool wall_photo(int s) {
+    char p[160];
+    snprintf(p, sizeof(p), WALL_DIR "wall%d.bin", s);
+    FILE *f = fopen(p, "rb");
+    if (!f) return false;
+    const int W = 1280, H = 720;
+    unsigned short *src = (unsigned short *)malloc((size_t)W * H * 2);
+    if (!src) { fclose(f); return false; }
+    size_t got = fread(src, 1, (size_t)W * H * 2, f);
+    fclose(f);
+    if (got != (size_t)W * H * 2) { free(src); return false; }
+    for (int y = 0; y < SCREEN_H; y++) {
+        int fy = y * 2 * 256 / 3 - 85;  // (y+0.5)*2/3-0.5 en 8 bits
+        if (fy < 0) fy = 0;
+        int y0 = fy >> 8, wy = fy & 255;
+        if (y0 > H - 2) { y0 = H - 2; wy = 255; }
+        const unsigned short *r0 = src + (size_t)y0 * W, *r1 = r0 + W;
+        uint32_t *dst = FB + (size_t)y * SCREEN_W;
+        for (int x = 0; x < SCREEN_W; x++) {
+            int fx = x * 2 * 256 / 3 - 85;
+            if (fx < 0) fx = 0;
+            int x0 = fx >> 8, wx = fx & 255;
+            if (x0 > W - 2) { x0 = W - 2; wx = 255; }
+            unsigned a = r0[x0], b = r0[x0 + 1], c = r1[x0], d = r1[x0 + 1];
+            int rr = 0, gg = 0, bb = 0;
+            unsigned q[4] = {a, b, c, d};
+            int wgt[4] = {(256 - wx) * (256 - wy), wx * (256 - wy), (256 - wx) * wy, wx * wy};
+            for (int k = 0; k < 4; k++) {
+                rr += ((q[k] >> 11) & 31) * wgt[k];
+                gg += ((q[k] >> 5) & 63) * wgt[k];
+                bb += (q[k] & 31) * wgt[k];
+            }
+            rr >>= 16; gg >>= 16; bb >>= 16;
+            dst[x] = RGB((rr << 3) | (rr >> 2), (gg << 2) | (gg >> 4), (bb << 3) | (bb >> 2));
+        }
+    }
+    free(src);
+    // oscurece o aclara un poco para que las letras se lean sobre la foto
+    static const uint32_t TINT[5] = {RGB(0, 0, 0), RGB(255, 255, 255), RGB(0, 0, 0), RGB(0, 0, 0), RGB(255, 255, 255)};
+    static const int TA[5] = {70, 35, 95, 105, 30};
+    fill_a(0, 0, SCREEN_W, SCREEN_H, TINT[s], TA[s]);
+    return true;
+}
+
 static uint32_t *g_wc = NULL;
 static int g_ws = -1;
+static bool g_wimg = false;
 static void draw_wall() {
+    static const int SCN[5] = {1, 0, 2, 3, 4};  // escena dibujada si falta la foto
     size_t n = (size_t)SCREEN_W * SCREEN_H;
     if (g_wc && g_ws == g_style) memcpy(FB, g_wc, n * 4);
     else {
         if (!g_wc) g_wc = (uint32_t *)malloc(n * 4);
-        wall_static(g_style);
+        g_wimg = wall_photo(g_style);
+        if (!g_wimg) wall_static(SCN[g_style]);
         if (g_wc) { memcpy(g_wc, FB, n * 4); g_ws = g_style; }
     }
-    wall_anim(g_style, (unsigned)plat_ms());
+    if (!g_wimg) wall_anim(SCN[g_style], (unsigned)plat_ms());
 }
 
 static void draw_ring(int cx, int cy, int r, int th, int pct, uint32_t track, uint32_t col) {
@@ -1188,7 +1239,7 @@ static void rring(int x, int y, int w, int h, int r, int t, uint32_t col) {
     }
 }
 static void panel(int x, int y, int w, int h, const char *title) {
-    rgrad(x + 2, y + 2, w - 4, h - 4, 20, mix(pnl(), P_BLUE, 14), mix(pnl(), P_BG, 45), 150);
+    rgrad(x + 2, y + 2, w - 4, h - 4, 20, mix(pnl(), P_BLUE, 14), mix(pnl(), P_BG, 45), 130);
     rring(x, y, w, h, 22, 2, mix(P_BLUE, P_LINE, 70));
     fill(x + 24, y + 2, w - 48, 1, mix(P_BLUE, P_TEXT, 30));
     if (title) text(x + 22, y + 14, title, 2, P_TEXT);
