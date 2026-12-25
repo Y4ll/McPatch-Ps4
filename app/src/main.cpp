@@ -1106,17 +1106,24 @@ static void wall_anim(int s, unsigned ms) {
 #define WALL_DIR "/app0/Media/"
 #endif
 // Foto de fondo: archivo wallN.bin = 1280x720 RGB565 (se estira a 1920x1080 con suavizado).
+static void dl_log(const char *fmt, ...);
+static unsigned short g_wsrc[1280 * 720];
+static char g_wallErr[96] = "";
 static bool wall_photo(int s) {
     char p[160];
     snprintf(p, sizeof(p), WALL_DIR "wall%d.bin", s);
     FILE *f = fopen(p, "rb");
-    if (!f) return false;
+    if (!f) { snprintf(g_wallErr, sizeof(g_wallErr), "Fondo: no abre %s", p); return false; }
     const int W = 1280, H = 720;
-    unsigned short *src = (unsigned short *)malloc((size_t)W * H * 2);
-    if (!src) { fclose(f); return false; }
-    size_t got = fread(src, 1, (size_t)W * H * 2, f);
+    unsigned short *src = g_wsrc;
+    size_t got = 0, want = (size_t)W * H * 2;
+    while (got < want) {
+        size_t r = fread((char *)src + got, 1, want - got > 65536 ? 65536 : want - got, f);
+        if (r == 0) break;
+        got += r;
+    }
     fclose(f);
-    if (got != (size_t)W * H * 2) { free(src); return false; }
+    if (got != want) { snprintf(g_wallErr, sizeof(g_wallErr), "Fondo: wall%d.bin leyo %ld de %ld", s, (long)got, (long)want); return false; }
     for (int y = 0; y < SCREEN_H; y++) {
         int fy = y * 2 * 256 / 3 - 85;  // (y+0.5)*2/3-0.5 en 8 bits
         if (fy < 0) fy = 0;
@@ -1142,7 +1149,6 @@ static bool wall_photo(int s) {
             dst[x] = RGB((rr << 3) | (rr >> 2), (gg << 2) | (gg >> 4), (bb << 3) | (bb >> 2));
         }
     }
-    free(src);
     // oscurece o aclara un poco para que las letras se lean sobre la foto
     static const uint32_t TINT[5] = {RGB(0, 0, 0), RGB(255, 255, 255), RGB(0, 0, 0), RGB(0, 0, 0), RGB(255, 255, 255)};
     static const int TA[5] = {70, 35, 95, 105, 30};
@@ -1150,7 +1156,8 @@ static bool wall_photo(int s) {
     return true;
 }
 
-static uint32_t *g_wc = NULL;
+static uint32_t g_wcBuf[(size_t)SCREEN_W * SCREEN_H];
+static uint32_t *g_wc = g_wcBuf;
 static int g_ws = -1;
 static bool g_wimg = false;
 static void draw_wall() {
@@ -1158,9 +1165,8 @@ static void draw_wall() {
     size_t n = (size_t)SCREEN_W * SCREEN_H;
     if (g_wc && g_ws == g_style) memcpy(FB, g_wc, n * 4);
     else {
-        if (!g_wc) g_wc = (uint32_t *)malloc(n * 4);
         g_wimg = wall_photo(g_style);
-        if (!g_wimg) wall_static(SCN[g_style]);
+        if (!g_wimg) { wall_static(SCN[g_style]); if (g_wallErr[0]) { set_status(P_BAD, "%s", g_wallErr); dl_log("%s", g_wallErr); } }
         if (g_wc) { memcpy(g_wc, FB, n * 4); g_ws = g_style; }
     }
     if (!g_wimg) wall_anim(SCN[g_style], (unsigned)plat_ms());
@@ -1754,6 +1760,7 @@ static void render() {
     else if (A.scr == S_UPLOAD) draw_upload();
     else draw_settings();
     draw_watermark();
+    gfx_end();
     plat_present();
 }
 

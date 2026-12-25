@@ -20,7 +20,10 @@ static inline uint32_t mix(uint32_t a, uint32_t b, int pct) {
     return RGB(r, g, bl);
 }
 
-static void gfx_begin() { FB = plat_framebuffer(); }
+// Se dibuja en memoria normal (leer la memoria de video de la PS4 es muy lento) y al final se copia.
+static uint32_t g_back[(size_t)SCREEN_W * SCREEN_H];
+static void gfx_begin() { FB = g_back; }
+static void gfx_end() { memcpy(plat_framebuffer(), g_back, sizeof(g_back)); }
 
 static void fill(int x, int y, int w, int h, uint32_t c) {
     if (x < 0) { w += x; x = 0; }
