@@ -1,1 +1,1 @@
-[{"name": "1.19", "summary": "McPatch 1.19: dibuja en memoria normal y carga los fondos sin malloc; avisa si no abre la foto", "url": "McPatch.pkg", "size": 13172736}]
+[{"name": "1.20", "summary": "McPatch 1.20: fondos quietos (sin escenas animadas), fondo y paneles armados una sola vez para ir rapido", "url": "McPatch.pkg", "size": 13172736}]
