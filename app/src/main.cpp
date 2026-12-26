@@ -975,18 +975,15 @@ static char g_wallErr[96] = "";
 static bool wall_photo(int s) {
     char p[160];
     snprintf(p, sizeof(p), WALL_DIR "wall%d.bin", s);
-    FILE *f = fopen(p, "rb");
-    if (!f) { snprintf(g_wallErr, sizeof(g_wallErr), "Fondo: no abre %s", p); return false; }
     const int W = 1280, H = 720;
     unsigned short *src = g_wsrc;
-    size_t got = 0, want = (size_t)W * H * 2;
-    while (got < want) {
-        size_t r = fread((char *)src + got, 1, want - got > 65536 ? 65536 : want - got, f);
-        if (r == 0) break;
-        got += r;
+    char er[80] = "";
+    g_wallErr[0] = 0;
+    long got = plat_read_file(p, src, (long)W * H * 2, er, sizeof(er));
+    if (got < 0) {
+        snprintf(g_wallErr, sizeof(g_wallErr), "Fondo %d: %.70s", s, er);
+        return false;
     }
-    fclose(f);
-    if (got != want) { snprintf(g_wallErr, sizeof(g_wallErr), "Fondo: wall%d.bin leyo %ld de %ld", s, (long)got, (long)want); return false; }
     for (int y = 0; y < SCREEN_H; y++) {
         int fy = y * 2 * 256 / 3 - 85;  // (y+0.5)*2/3-0.5 en 8 bits
         if (fy < 0) fy = 0;
@@ -1384,7 +1381,8 @@ static void draw_list() {
             char l[100];
             snprintf(l, sizeof(l), "%.46s", A.status);
             text(420, 930, l, 2, P_TEXT, 46);
-            if (strlen(A.status) > 46) text(420, 960, A.status + 46, 2, P_DIM, 46);
+            if (g_wallErr[0]) text(420, 960, g_wallErr, 2, P_BAD, 46);
+            else if (strlen(A.status) > 46) text(420, 960, A.status + 46, 2, P_DIM, 46);
         }
     }
 

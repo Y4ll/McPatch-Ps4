@@ -13,6 +13,7 @@
 #include <unistd.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdio.h>
 
 #ifndef ORBIS_PAD_BUTTON_R3
 #define ORBIS_PAD_BUTTON_R3 0x00000004
@@ -273,6 +274,22 @@ void plat_sleep_ms(int ms) { sceKernelUsleep((uint32_t)ms * 1000u); }
 uint64_t plat_ms() { return sceKernelGetProcessTime() / 1000u; }
 const char *plat_data_dir() { return "/data/mcpatch"; }
 const char *plat_apptmp_dir() { return "/app_tmp"; }
+
+long plat_read_file(const char *path, void *buf, long want, char *err, int errsz) {
+    OrbisKernelStat st;
+    int sr = sceKernelStat(path, &st);
+    int fd = sceKernelOpen(path, 0, 0);
+    if (fd < 0) { snprintf(err, errsz, "open %s: 0x%x (stat 0x%x)", path + (strlen(path) > 22 ? strlen(path) - 22 : 0), (unsigned)fd, (unsigned)sr); return -1; }
+    long got = 0;
+    while (got < want) {
+        long chunk = want - got > 524288 ? 524288 : want - got;
+        long r = sceKernelRead(fd, (char *)buf + got, (size_t)chunk);
+        if (r <= 0) { snprintf(err, errsz, "leyo %ld de %ld (r=0x%lx)", got, want, (unsigned long)r); sceKernelClose(fd); return -1; }
+        got += r;
+    }
+    sceKernelClose(fd);
+    return got;
+}
 
 bool plat_stat(const char *path, bool *isDir, long *size) {
     OrbisKernelStat st;

@@ -107,6 +107,15 @@ const char *plat_apptmp_dir() {
     return d ? d : "/app_tmp";
 }
 
+long plat_read_file(const char *path, void *buf, long want, char *err, int errsz) {
+    FILE *f = fopen(path, "rb");
+    if (!f) { snprintf(err, errsz, "open %s", path); return -1; }
+    long got = (long)fread(buf, 1, (size_t)want, f);
+    fclose(f);
+    if (got != want) { snprintf(err, errsz, "leyo %ld de %ld", got, want); return -1; }
+    return got;
+}
+
 bool plat_stat(const char *path, bool *isDir, long *size) {
     struct stat st;
     if (stat(path, &st) != 0) return false;

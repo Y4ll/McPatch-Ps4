@@ -39,6 +39,7 @@ const char *plat_apptmp_dir();    // carpeta donde Minecraft monta sus datos mie
 
 // Existe la ruta? Si existe, dice si es carpeta y su tamano en bytes.
 bool plat_stat(const char *path, bool *isDir, long *size);
+long plat_read_file(const char *path, void *buf, long want, char *err, int errsz);  // lee un archivo entero; -1 si falla (err = motivo)
 
 // Lista los nombres de una carpeta (sin "." ni ".."). Devuelve false si no se pudo abrir.
 typedef void (*PlatDirCb)(const char *name, void *ctx);
