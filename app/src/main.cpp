@@ -970,20 +970,20 @@ static void cloud(int x, int y, int s, uint32_t col, int a) {
 #endif
 // Foto de fondo: archivo wallN.bin = 1280x720 RGB565 (se estira a 1920x1080 con suavizado).
 static void dl_log(const char *fmt, ...);
-static unsigned short g_wsrc[1280 * 720];
 static char g_wallErr[96] = "";
+extern "C" {
+extern const unsigned char wall_bin_0[], wall_bin_0_end[], wall_bin_1[], wall_bin_1_end[], wall_bin_2[], wall_bin_2_end[], wall_bin_3[], wall_bin_3_end[], wall_bin_4[], wall_bin_4_end[];
+}
 static bool wall_photo(int s) {
-    char p[160];
-    snprintf(p, sizeof(p), WALL_DIR "wall%d.bin", s);
     const int W = 1280, H = 720;
-    unsigned short *src = g_wsrc;
-    char er[80] = "";
+    static const unsigned char *const WB[5] = {wall_bin_0, wall_bin_1, wall_bin_2, wall_bin_3, wall_bin_4};
+    static const unsigned char *const WE[5] = {wall_bin_0_end, wall_bin_1_end, wall_bin_2_end, wall_bin_3_end, wall_bin_4_end};
     g_wallErr[0] = 0;
-    long got = plat_read_file(p, src, (long)W * H * 2, er, sizeof(er));
-    if (got < 0) {
-        snprintf(g_wallErr, sizeof(g_wallErr), "Fondo %d: %.70s", s, er);
+    if (s < 0 || s > 4 || (long)(WE[s] - WB[s]) != (long)W * H * 2) {
+        snprintf(g_wallErr, sizeof(g_wallErr), "Fondo %d: tamano %ld", s, (long)(WE[s] - WB[s]));
         return false;
     }
+    const unsigned short *src = (const unsigned short *)WB[s];
     for (int y = 0; y < SCREEN_H; y++) {
         int fy = y * 2 * 256 / 3 - 85;  // (y+0.5)*2/3-0.5 en 8 bits
         if (fy < 0) fy = 0;
