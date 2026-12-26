@@ -965,143 +965,6 @@ static void cloud(int x, int y, int s, uint32_t col, int a) {
     circ_a(x + s * 16 / 10, y + s / 3, s * 11 / 10, col, a);
 }
 
-// Escena fija de cada fondo (se dibuja una sola vez y se guarda en memoria)
-static void wall_static(int s) {
-    if (s == 0) {  // Cielo: dia soleado con nubes y colinas
-        fill_vgrad(0, 0, SCREEN_W, SCREEN_H, RGB(112, 186, 252), RGB(226, 242, 255));
-        glow(1620, 170, 360, RGB(255, 250, 214), 150);
-        circ_a(1620, 170, 70, RGB(255, 252, 232), 255);
-        cloud(120, 330, 46, RGB(255, 255, 255), 200);
-        cloud(900, 220, 38, RGB(255, 255, 255), 170);
-        cloud(1300, 620, 50, RGB(255, 255, 255), 150);
-        ridge(190, 900, 90, 0, 420, 40, 130, RGB(170, 220, 214), 2);
-        ridge(120, 760, 70, 200, 300, 30, 40, RGB(140, 206, 190), 2);
-        ridge(60, 640, 50, 90, 240, 20, 10, RGB(108, 186, 160), 2);
-    } else if (s == 1) {  // Noche: luna, estrellas, montanas y ciudad
-        fill_vgrad(0, 0, SCREEN_W, SCREEN_H, RGB(8, 5, 28), RGB(74, 32, 124));
-        for (int i = 0; i < 150; i++) {
-            int x = (int)(hsh(i) % SCREEN_W), y = (int)(hsh(i + 400) % 700), sz = 1 + (int)(hsh(i + 800) % 3);
-            fill_a(x, y, sz, sz, RGB(235, 228, 255), 90 + (int)(hsh(i + 1200) % 150));
-        }
-        glow(1650, 210, 340, RGB(170, 140, 255), 110);
-        circ_a(1650, 210, 92, RGB(250, 244, 226), 255);
-        circ_a(1624, 190, 16, RGB(226, 218, 200), 200);
-        circ_a(1676, 236, 22, RGB(226, 218, 200), 190);
-        circ_a(1668, 172, 10, RGB(226, 218, 200), 180);
-        ridge(260, 1100, 130, 100, 380, 50, 20, RGB(48, 22, 92), 2);
-        ridge(150, 800, 80, 300, 260, 30, 90, RGB(32, 14, 70), 2);
-        for (int i = 0; i < 34; i++) {
-            int bw = 46 + (int)(hsh(i + 50) % 50), bx = i * 58 - 20, bh = 80 + (int)(hsh(i + 90) % 250);
-            fill_a(bx, SCREEN_H - bh, bw, bh, RGB(16, 9, 38), 255);
-            for (int wy = SCREEN_H - bh + 14; wy < SCREEN_H - 20; wy += 26)
-                for (int wx = bx + 8; wx < bx + bw - 12; wx += 18)
-                    if (hsh(wx * 7 + wy) % 3 == 0) fill_a(wx, wy, 8, 12, (hsh(wx + wy) & 1) ? RGB(255, 214, 120) : RGB(200, 150, 255), 220);
-        }
-    } else if (s == 2) {  // Bosque: terreno de bloques, luna cuadrada y pinos
-        fill_vgrad(0, 0, SCREEN_W, SCREEN_H, RGB(4, 18, 20), RGB(22, 74, 46));
-        for (int i = 0; i < 90; i++) fill_a((int)(hsh(i) % SCREEN_W), (int)(hsh(i + 300) % 520), 3, 3, RGB(214, 255, 220), 80 + (int)(hsh(i + 600) % 140));
-        glow(1620, 170, 300, RGB(170, 255, 190), 90);
-        fill_a(1570, 120, 100, 100, RGB(232, 252, 224), 255);
-        fill_a(1590, 140, 24, 24, RGB(206, 232, 200), 255);
-        for (int L = 0; L < 3; L++) {
-            uint32_t cols[3] = {RGB(10, 46, 34), RGB(14, 64, 40), RGB(22, 90, 48)};
-            for (int x = 0; x < SCREEN_W; x += 40) {
-                int h = 170 + L * 90 + (tri(x + L * 220, 1200) * 160 / 600 / 40) * 40 + (tri(x * 3 + L * 90, 700) * 90 / 350 / 40) * 40 - 60;
-                fill_a(x, SCREEN_H - h, 40, h, cols[L], 255);
-                fill_a(x, SCREEN_H - h, 40, 8, L == 2 ? RGB(74, 164, 66) : mix(cols[L], RGB(74, 164, 66), 40), 255);
-            }
-        }
-        for (int i = 0; i < 9; i++) {
-            int tx = 80 + i * 220 + (int)(hsh(i) % 80), ty = SCREEN_H - 150 - (int)(hsh(i + 20) % 60);
-            fill_a(tx - 8, ty - 70, 16, 80, RGB(70, 44, 26), 255);
-            for (int k = 0; k < 4; k++) fill_a(tx - 70 + k * 16, ty - 130 - k * 40, 140 - k * 32, 40, RGB(18, 104 - k * 6, 52), 255);
-        }
-    } else if (s == 3) {  // Atardecer: sol grande, nubes y montanas
-        vgrad3(RGB(40, 16, 84), RGB(214, 78, 112), RGB(255, 176, 100), 640);
-        glow(960, 760, 560, RGB(255, 196, 120), 150);
-        circ_a(960, 760, 190, RGB(255, 232, 170), 255);
-        for (int k = 0; k < 6; k++) fill_a(740, 700 + k * 28, 440, 6 + k * 2, RGB(214, 78, 112), 170);
-        ridge(230, 1000, 130, 40, 330, 50, 100, RGB(104, 34, 92), 2);
-        ridge(130, 760, 90, 350, 260, 30, 30, RGB(70, 22, 72), 2);
-        ridge(60, 560, 60, 120, 210, 20, 70, RGB(38, 12, 52), 2);
-    } else {  // Oceano: bajo el agua, rayos de luz y fondo marino
-        fill_vgrad(0, 0, SCREEN_W, SCREEN_H, RGB(6, 40, 92), RGB(4, 84, 122));
-        for (int k = 0; k < 7; k++) {
-            int x0 = 120 + k * 280;
-            for (int y = 0; y < SCREEN_H; y += 2) fill_a(x0 + y * 3 / 10, y, 90 + k * 14, 2, RGB(160, 236, 255), 12 + (SCREEN_H - y) / 70);
-        }
-        glow(960, -60, 700, RGB(180, 240, 255), 90);
-        ridge(120, 900, 70, 0, 340, 30, 60, RGB(34, 112, 120), 2);
-        ridge(70, 640, 50, 230, 230, 20, 10, RGB(20, 86, 100), 2);
-        for (int i = 0; i < 18; i++) {  // algas
-            int bx = (int)(hsh(i) % SCREEN_W), bh = 90 + (int)(hsh(i + 9) % 140);
-            for (int y = 0; y < bh; y += 6) fill_a(bx + tri(y * 2 + i * 37, 80) / 4, SCREEN_H - 40 - y, 10, 8, RGB(24, 150, 110), 230);
-        }
-    }
-}
-
-// Partes que se mueven en cada fondo
-static void wall_anim(int s, unsigned ms) {
-    if (s == 0) {
-        for (int i = 0; i < 3; i++) {
-            int x = (int)((ms / (26 + i * 12) + i * 700) % (SCREEN_W + 700)) - 400;
-            cloud(x, 150 + i * 280, 34 + i * 6, RGB(255, 255, 255), 150);
-        }
-        for (int i = 0; i < 3; i++) {  // pajaros
-            int x = (int)((ms / 14 + i * 300) % (SCREEN_W + 200)) - 100, y = 420 + i * 60 + tri((int)(ms / 6) + i * 80, 120) / 4;
-            fill_a(x, y, 14, 3, RGB(60, 90, 130), 220); fill_a(x + 14, y - 3, 14, 3, RGB(60, 90, 130), 220);
-        }
-    } else if (s == 1) {
-        for (int i = 0; i < 40; i++) {
-            int x = (int)(hsh(i + 2000) % SCREEN_W), y = (int)(hsh(i + 2100) % 650), ph = (int)((ms / 5 + hsh(i + 2200) % 400) % 400);
-            int lum = ph < 200 ? ph : 400 - ph;
-            fill_a(x - 1, y - 1, 4, 4, RGB(255, 250, 255), 60 + lum);
-        }
-        int t = (int)(ms % 9000);
-        if (t < 900) {  // estrella fugaz
-            int px = 400 + t * 1, py = 80 + t / 2;
-            for (int k = 0; k < 40; k++) fill_a(px - k * 6, py - k * 3, 5, 3, RGB(255, 255, 255), 230 - k * 5);
-        }
-    } else if (s == 2) {
-        for (int i = 0; i < 34; i++) {
-            int x = (int)(hsh(i + 30) % SCREEN_W) + tri((int)(ms / 9) + i * 70, 160) / 3, y = 380 + (int)(hsh(i + 60) % 560) + tri((int)(ms / 11) + i * 50, 120) / 3;
-            int ph = (int)((ms / 6 + hsh(i) % 300) % 300), lum = ph < 150 ? ph : 300 - ph;
-            fill_a(x - 4, y - 4, 14, 14, RGB(210, 255, 120), 20 + lum / 6);
-            fill_a(x, y, 6, 6, RGB(236, 255, 160), 120 + lum);
-        }
-        for (int i = 0; i < 16; i++) {
-            int x = (int)(hsh(i + 700) % (SCREEN_W / 8)) * 8, sp = 40 + (int)(hsh(i + 800) % 50);
-            int y = (int)(((hsh(i + 900) % 2000) + ms / 4 * sp / 100) % (SCREEN_H + 60)) - 30;
-            fill_a(x, y, 10, 10, RGB(96, 210, 90), 120);
-        }
-    } else if (s == 3) {
-        for (int i = 0; i < 4; i++) {
-            int w = 500 + i * 160, x = (int)((ms / (18 + i * 6) + i * 520) % (SCREEN_W + w)) - w, y = 120 + i * 120;
-            fill_a(x, y, w, 10 + i * 3, RGB(255, 170, 150), 70 + i * 16);
-            fill_a(x + w / 6, y + 14 + i * 3, w * 2 / 3, 6, RGB(255, 200, 160), 60);
-        }
-        for (int i = 0; i < 4; i++) {
-            int x = (int)((ms / 12 + i * 260) % (SCREEN_W + 200)) - 100, y = 300 + i * 40 + tri((int)(ms / 5) + i * 60, 100) / 4;
-            fill_a(x, y, 12, 3, RGB(50, 16, 60), 230); fill_a(x + 12, y - 3, 12, 3, RGB(50, 16, 60), 230);
-        }
-    } else {
-        for (int i = 0; i < 26; i++) {
-            int x = (int)(hsh(i + 40) % SCREEN_W) + tri((int)(ms / 8) + i * 90, 100) / 3, r = 5 + (int)(hsh(i + 80) % 9);
-            int y = SCREEN_H + 20 - (int)(((hsh(i + 120) % 1500) + ms / 6 * (30 + hsh(i + 160) % 40) / 40) % (SCREEN_H + 60));
-            circ_a(x, y, r, RGB(200, 244, 255), 50);
-            circ_a(x - r / 3, y - r / 3, r / 4 + 1, RGB(255, 255, 255), 120);
-        }
-        for (int i = 0; i < 4; i++) {  // peces
-            int dir = i & 1 ? -1 : 1, w = 90 + i * 12;
-            int p = (int)((ms / (9 + i * 3) + i * 500) % (SCREEN_W + 300)) - 150, x = dir > 0 ? p : SCREEN_W - p, y = 330 + i * 140 + tri((int)(ms / 7) + i * 100, 120) / 4;
-            uint32_t c = i & 1 ? RGB(255, 170, 90) : RGB(120, 220, 230);
-            rrect(x, y, w, 34, 17, c);
-            for (int k = 0; k < 18; k++) fill_a(dir > 0 ? x - k : x + w + k - 1, y + 17 - k, 2, 2 * k + 1, c, 255);
-            fill_a(dir > 0 ? x + w - 24 : x + 16, y + 10, 6, 6, RGB(20, 30, 50), 255);
-        }
-    }
-}
-
 #ifndef WALL_DIR
 #define WALL_DIR "/app0/Media/"
 #endif
@@ -1159,17 +1022,21 @@ static bool wall_photo(int s) {
 static uint32_t g_wcBuf[(size_t)SCREEN_W * SCREEN_H];
 static uint32_t *g_wc = g_wcBuf;
 static int g_ws = -1;
-static bool g_wimg = false;
+static bool g_bake = false;
+static void bake_panels();
+// El fondo (foto + paneles translucidos) se arma UNA vez por cada fondo y despues solo se copia: asi va rapido.
 static void draw_wall() {
-    static const int SCN[5] = {1, 0, 2, 3, 4};  // escena dibujada si falta la foto
     size_t n = (size_t)SCREEN_W * SCREEN_H;
-    if (g_wc && g_ws == g_style) memcpy(FB, g_wc, n * 4);
-    else {
-        g_wimg = wall_photo(g_style);
-        if (!g_wimg) { wall_static(SCN[g_style]); if (g_wallErr[0]) { set_status(P_BAD, "%s", g_wallErr); dl_log("%s", g_wallErr); } }
-        if (g_wc) { memcpy(g_wc, FB, n * 4); g_ws = g_style; }
+    if (g_ws == g_style) { memcpy(FB, g_wc, n * 4); return; }
+    if (!wall_photo(g_style)) {
+        fill_vgrad(0, 0, SCREEN_W, SCREEN_H, THS[g_style].bg, THS[g_style].bg2);  // sin foto: solo el color del fondo
+        if (g_wallErr[0]) { set_status(P_BAD, "%s", g_wallErr); dl_log("%s", g_wallErr); }
     }
-    if (!g_wimg) wall_anim(SCN[g_style], (unsigned)plat_ms());
+    g_bake = true;
+    bake_panels();
+    g_bake = false;
+    memcpy(g_wc, FB, n * 4);
+    g_ws = g_style;
 }
 
 static void draw_ring(int cx, int cy, int r, int th, int pct, uint32_t track, uint32_t col) {
@@ -1245,10 +1112,23 @@ static void rring(int x, int y, int w, int h, int r, int t, uint32_t col) {
     }
 }
 static void panel(int x, int y, int w, int h, const char *title) {
-    rgrad(x + 2, y + 2, w - 4, h - 4, 20, mix(pnl(), P_BLUE, 14), mix(pnl(), P_BG, 45), 130);
+    if (g_bake) {  // se dibuja una sola vez, al armar el fondo
+        rgrad(x + 2, y + 2, w - 4, h - 4, 20, mix(pnl(), P_BLUE, 14), mix(pnl(), P_BG, 45), 135);
+        return;
+    }
     rring(x, y, w, h, 22, 2, mix(P_BLUE, P_LINE, 70));
     fill(x + 24, y + 2, w - 48, 1, mix(P_BLUE, P_TEXT, 30));
     if (title) text(x + 22, y + 14, title, 2, P_TEXT);
+}
+static void bake_panels() {
+    fill_a(0, 0, 280, SCREEN_H, mix(P_BG, P_BLUE_L, 20), 190);
+    fill(280, 0, 2, SCREEN_H, P_LINE);
+    panel(300, 140, 900, 450, NULL);
+    panel(1230, 140, 660, 450, NULL);
+    panel(300, 608, 900, 262, NULL);
+    panel(1230, 608, 660, 262, NULL);
+    panel(300, 886, 900, 114, NULL);
+    panel(1230, 886, 660, 114, NULL);
 }
 
 static void draw_list() {
@@ -1269,8 +1149,6 @@ static void draw_list() {
     bool curBad = cur && g_myfw > 0 && cur->fw[0] && fw_num(cur->fw) > g_myfw;
 
     // ---- barra lateral ----
-    fill_a(0, 0, 280, SCREEN_H, mix(P_BG, P_BLUE_L, 20), 190);
-    fill(280, 0, 2, SCREEN_H, P_LINE);
     rrect(22, 22, 64, 64, 18, P_BLUE);
     text(22 + (64 - text_w("M", 5)) / 2, 30, "M", 5, P_ON);
     text(100, 28, "McPatch", 3, P_TEXT);
