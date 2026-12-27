@@ -2141,6 +2141,22 @@ static void start_download_idx(int idx) {
         long sz = 0;
         if (isPkg && A.mode == M_GITHUB && plat_stat(partPath, &pd, &sz) && !pd && sz > 0 && (it.size <= 0 || sz < it.size)) partSz = sz;
     }
+    // region distinta: un parche de otro CUSA no se instala (error CE-36441-8); con X otra vez (6 s) se baja igual
+    if (isPkg && A.mode == M_GITHUB) {
+        int k = inst_for_item(it), f = inst_first_found();
+        if (f >= 0 && k >= 0 && !g_inst[k].found) {
+            static int rwIdx = -1;
+            static uint64_t rwAt = 0;
+            if (!(rwIdx == idx && plat_ms() - rwAt < 6000)) {
+                rwIdx = idx;
+                rwAt = plat_ms();
+                set_status(C_ERR, "Tu juego es %s, parche de %s: da CE-36441-8. X otra vez = bajar igual", g_inst[f].tid, g_inst[k].tid);
+                sfx(SFX_ERROR);
+                g_bulk = false;
+                return;
+            }
+        }
+    }
     // espacio libre: avisa antes de empezar; con X otra vez (en 6 s) se intenta igual
     if (isPkg && it.size > 0) {
         long need = it.size - partSz + 64L * 1024 * 1024;
@@ -2369,7 +2385,7 @@ static void job_poll() {
             if (g_musDl) {
                 if (audio_own_load()) { g_auMusic = 1; prefs_save(); set_status(C_OK, "Listo: ahora suena tu musica."); }
                 else set_status(C_ERR, "No pude usar ese archivo: debe ser un WAV de 16 bits (music/musica.wav en el repo).");
-            } else if (g_pkgDl) set_status(C_OK, "PKG guardado en %s: instalalo desde Debug Settings > Package Installer.", j->finalPath);
+            } else if (g_pkgDl) set_status(C_OK, "PKG guardado. Instalalo en Debug Settings > Package Installer", j->finalPath);
             else set_status(C_OK, "Guardado en %s", j->finalPath);
             if (!g_bulk) sfx(SFX_DONE);
             if (A.mode == M_LAN && !g_pkgDl && g_dlIdx >= 0 && g_dlIdx < A.n) {
